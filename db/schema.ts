@@ -1,5 +1,13 @@
-// Intentionally empty by default.
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { boolean as pgBoolean, index, integer as pgInteger, pgSchema, serial, text, uniqueIndex } from "drizzle-orm/pg-core";
+
+export const mishSchema = pgSchema("mish");
+const sqliteTable = mishSchema.table;
+// Keep the existing application boolean values using PostgreSQL's native type.
+function integer<T extends string>(name: T): ReturnType<typeof pgInteger<T>>;
+function integer<T extends string>(name: T, options: { mode: "boolean" }): ReturnType<typeof pgBoolean<T>>;
+function integer(name: string, options?: { mode: "boolean" }) {
+  return options?.mode === "boolean" ? pgBoolean(name) : pgInteger(name);
+}
 
 /** Independent reusable key-profile catalogue. */
 export const keyProfiles = sqliteTable(
@@ -146,7 +154,7 @@ export const adminSessions = sqliteTable(
 export const quoteSearches = sqliteTable(
   "quote_searches",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     createdAt: text("created_at").notNull(),
     make: text("make").notNull(),
     model: text("model").notNull(),

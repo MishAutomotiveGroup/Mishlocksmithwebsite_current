@@ -37,8 +37,7 @@ export class MotHistoryLookupError extends Error {
 }
 
 async function runtimeEnv() {
-  const { env } = await import("cloudflare:workers");
-  return env as unknown as RuntimeEnv;
+  return process.env as RuntimeEnv;
 }
 
 async function accessToken() {

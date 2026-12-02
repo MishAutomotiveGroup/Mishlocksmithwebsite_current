@@ -1,13 +1,26 @@
-import { env } from "cloudflare:workers";
-import { drizzle } from "drizzle-orm/d1";
+import "server-only";
+import { Pool } from "pg";
+import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "./schema";
 
+const globalDb = globalThis as typeof globalThis & { mishPool?: Pool };
 export function getDb() {
-  if (!env.DB) {
-    throw new Error(
-      "Cloudflare D1 binding `DB` is unavailable. Set the `d1` field in .openai/hosting.json to `DB` or let your control plane inject the real binding values before using the database."
-    );
+  if (!globalDb.mishPool) {
+    if (!process.env.DATABASE_URL) throw new Error("Website database is not configured.");
+    const url = new URL(process.env.DATABASE_URL);
+    if (!url.hostname.endsWith(".pooler.supabase.com")) throw new Error("Unexpected database host.");
+    globalDb.mishPool = new Pool({
+      host: url.hostname,
+      port: Number(url.port || 5432),
+      user: decodeURIComponent(url.username),
+      password: decodeURIComponent(url.password),
+      database: url.pathname.slice(1),
+      ssl: { rejectUnauthorized: true },
+      max: 3,
+      idleTimeoutMillis: 20_000,
+      connectionTimeoutMillis: 10_000,
+      statement_timeout: 30_000,
+    });
   }
-
-  return drizzle(env.DB, { schema });
+  return drizzle(globalDb.mishPool, { schema });
 }
