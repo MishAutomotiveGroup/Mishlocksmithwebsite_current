@@ -76,7 +76,7 @@ export default function ServicesPage() {
             >
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#1677FF] mb-2">Vehicle Lockout</p>
               <h2 className="font-bold text-white text-xl mb-2 leading-snug">Locked Your Keys in the Car?</h2>
-              <p className="text-3xl font-bold text-white mb-3">£90–£110</p>
+              <p className="text-sm font-semibold text-white/70 mb-3">Clear quote before travel</p>
               <p className="text-sm text-white/55 leading-relaxed mb-5 flex-1">
                 Fast mobile vehicle entry across Surrey using non-destructive methods where possible.
               </p>
@@ -115,10 +115,7 @@ export default function ServicesPage() {
             >
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#1677FF] mb-2">Spare Car Keys</p>
               <h2 className="font-bold text-white text-xl mb-2 leading-snug">Need a Spare Car Key?</h2>
-              <div className="mb-3">
-                <span className="text-xs text-white/40 font-medium">Typically </span>
-                <span className="text-3xl font-bold text-white">£160–£220</span>
-              </div>
+              <p className="mb-3 text-sm font-semibold text-white/70">Exact quote before booking</p>
               <p className="text-sm text-white/55 leading-relaxed mb-5 flex-1">
                 Mobile spare-key supply, cutting and programming for compatible vehicles across Surrey.
               </p>

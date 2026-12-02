@@ -144,7 +144,7 @@ export default function AboutPage() {
             {/* Vehicle Lockouts */}
             <div className="bg-white border border-[#171C22]/15 rounded-xl p-6 flex flex-col">
               <h3 className="font-bold text-[#171C22] text-base mb-1">Vehicle Lockouts</h3>
-              <p className="text-[#1677FF] font-bold text-lg mb-3">£90–£110</p>
+              <p className="text-[#1677FF] font-bold text-sm mb-3">Clear quote before travel</p>
               <ul className="flex flex-col gap-2 mb-5 flex-1">
                 {[
                   "Non-destructive vehicle entry where possible",
@@ -172,7 +172,7 @@ export default function AboutPage() {
             {/* Spare Car Keys */}
             <div className="bg-white border border-[#171C22]/15 rounded-xl p-6 flex flex-col">
               <h3 className="font-bold text-[#171C22] text-base mb-1">Spare Car Keys</h3>
-              <p className="text-[#1677FF] font-bold text-lg mb-3">Typically £160–£220</p>
+              <p className="text-[#1677FF] font-bold text-sm mb-3">Exact quote before booking</p>
               <ul className="flex flex-col gap-2 mb-5 flex-1">
                 {[
                   "Spare key supply and cutting",

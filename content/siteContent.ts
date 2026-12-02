@@ -3,9 +3,9 @@ export const siteContent = {
   business: {
     name: "Mish Locksmiths",
     tagline: "Mobile Car Locksmith",
-    phone: "0800 246 1851",
-    phoneDisplay: "0800 246 1851",
-    phoneE164: "+448002461851",
+    phone: "07404 349837",
+    phoneDisplay: "07404 349837",
+    phoneE164: "+447404349837",
     email: "info@mishlocksmiths.co.uk",
     whatsappEnabled: true,
     whatsappNumber: "447404349837",

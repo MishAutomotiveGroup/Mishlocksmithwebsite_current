@@ -27,7 +27,7 @@ const pageFaqs = [
   },
   {
     q: "How much does a spare car key cost?",
-    a: "Most spare car keys cost between £160 and £220. Some vehicles may cost up to £300 depending on key type and programming requirements. We'll confirm the exact price before booking.",
+    a: "Pricing depends on the vehicle, key type and programming requirements. We'll confirm the exact price before booking.",
   },
   {
     q: "Do you cover my area?",
@@ -185,7 +185,6 @@ export default function SpareCarKeyPage() {
         <div className="max-w-[480px] mx-auto">
           <div className="bg-[#171C22] border border-white/10 rounded-xl px-5 py-4">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-[#1677FF] mb-1">Key Programming</p>
-            <p className="text-2xl font-bold text-white mb-2">From £100</p>
             <p className="text-[11px] text-white/45 leading-relaxed">
               Remote and transponder programming for compatible vehicles. Contact us with your vehicle details so we can confirm support and provide an exact quote.
             </p>

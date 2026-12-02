@@ -114,19 +114,19 @@ export default function PricingPage() {
       <section className="bg-[#171C22] pb-10 px-4" data-testid="section-pricing-cards">
         <div className="max-w-3xl mx-auto">
           <h2 className="text-lg font-semibold text-white/50 uppercase tracking-wider text-xs mb-5">
-            Our Typical Prices
+            Our Services
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
 
             {/* Card 1 — Vehicle Lockout */}
             <div className="bg-[#171C22] border border-white/10 rounded-xl p-6 sm:p-7 flex flex-col" data-testid="pricing-card-lockout">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#1677FF] mb-2">Vehicle Lockout</p>
-              <p className="text-3xl font-bold text-white mb-1">£90–£110</p>
+              <p className="text-sm font-semibold text-white/70 mb-1">Clear quote before travel</p>
               <p className="text-sm text-white/55 leading-relaxed mb-1 flex-1">
                 Mobile non-destructive vehicle entry across Surrey.
               </p>
               <p className="text-[10px] text-white/30 leading-relaxed mb-5">
-                Exact price confirmed before travel. Never more than £110 for the standard lockout service.
+                Exact price confirmed before travel.
               </p>
               <div className="flex flex-col gap-2 mb-6">
                 {[
@@ -162,15 +162,12 @@ export default function PricingPage() {
             {/* Card 2 — Spare Car Keys */}
             <div className="bg-[#171C22] border border-white/10 rounded-xl p-6 sm:p-7 flex flex-col" data-testid="pricing-card-spare-key">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#1677FF] mb-2">Spare Car Keys</p>
-              <div className="mb-1">
-                <span className="text-xs text-white/40 font-medium">Typically </span>
-                <span className="text-3xl font-bold text-white">£160–£220</span>
-              </div>
+              <p className="mb-1 text-sm font-semibold text-white/70">Clear quote before booking</p>
               <p className="text-sm text-white/55 leading-relaxed mb-1 flex-1">
                 Supply, cutting and programming of compatible spare car keys.
               </p>
               <p className="text-[10px] text-white/30 leading-relaxed mb-5">
-                Some vehicles may cost up to £300 depending on the key type, vehicle and programming requirements.
+                Price depends on the key type, vehicle and programming requirements.
               </p>
               <div className="flex flex-col gap-2 mb-6">
                 {[
@@ -208,7 +205,6 @@ export default function PricingPage() {
           {/* Key Programming secondary card */}
           <div className="bg-[#171C22] border border-white/10 rounded-xl px-5 py-4" data-testid="pricing-card-programming">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-[#1677FF] mb-1">Key Programming</p>
-            <p className="text-2xl font-bold text-white mb-2">From £100</p>
             <p className="text-[11px] text-white/45 leading-relaxed">
               Remote and transponder programming for compatible vehicles. Contact us with your vehicle details so we can confirm support and provide an exact quote.
             </p>
