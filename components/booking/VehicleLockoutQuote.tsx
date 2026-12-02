@@ -635,7 +635,7 @@ export default function VehicleLockoutQuote() {
             {vehicleReady ? (
               <section className="rounded-xl border bg-slate-50 p-4">
                 <label className="relative block text-sm font-bold">
-                  Vehicle address or postcode <span className="text-red-600">*</span>
+                  Vehicle address <span className="text-red-600">*</span>
                   <input
                     value={postcode}
                     autoComplete="off"
@@ -667,7 +667,7 @@ export default function VehicleLockoutQuote() {
                       }
                     }}
                     className="mt-2 h-11 w-full rounded-xl border bg-white px-3 font-normal"
-                    placeholder="Start typing a UK address or postcode"
+                    placeholder="Start typing a UK address"
                   />
                   {suggestionsOpen && (addressSuggestions.length > 0 || suggestions.length > 0) ? (
                     <div className="absolute z-20 mt-1 w-full rounded-xl border bg-white p-1 shadow-lg">

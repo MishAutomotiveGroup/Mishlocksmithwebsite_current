@@ -151,7 +151,7 @@ export default function VehicleLockoutPage() {
                 <span className="text-[#171C22]/60 font-normal text-sm mt-0.5">{siteContent.business.phone}</span>
               )}
             </a>
-            <a href="#lockout-quote" className="mb-3 flex min-h-16 w-full items-center justify-center gap-2.5 rounded-lg bg-[#1677FF] px-6 py-4 text-lg font-bold text-[#171C22] hover:bg-[#0D63DA]" data-testid="button-instant-quote-lockout-hero">Get instant quote</a>
+            <VehicleLockoutQuote />
 
             {/* Secondary CTA */}
             {siteContent.business.whatsappEnabled && (
@@ -172,8 +172,6 @@ export default function VehicleLockoutPage() {
 
         </div>
       </section>
-
-      <VehicleLockoutQuote />
 
       <section className="bg-[#171C22] px-4 pb-8" data-testid="section-photo-collage">
         <PhotoCollage />

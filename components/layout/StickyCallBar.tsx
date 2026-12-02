@@ -1,7 +1,6 @@
-import { Phone, MessageCircle, Search } from "lucide-react";
+import { Phone, MessageCircle } from "lucide-react";
 import { siteContent } from "@/content/siteContent";
 import { trackCallClick, trackWhatsAppClick } from "@/lib/analytics";
-import { useCallAvailability } from "@/components/contact/CallAvailability";
 
 const hasPhone = siteContent.business.phone !== "PHONE_NUMBER_PLACEHOLDER";
 const phoneHref = hasPhone
@@ -15,14 +14,13 @@ const lockoutWhatsAppHref = siteContent.business.whatsappEnabled
   : "/contact";
 
 export default function StickyCallBar() {
-  const callAvailable = useCallAvailability();
   return (
     <div
       className="fixed bottom-0 left-0 right-0 z-30 md:hidden bg-[#171C22] border-t border-white/10 py-3 px-4"
       data-testid="sticky-call-bar"
     >
       <div className="flex items-center gap-3">
-        {callAvailable ? <a
+        <a
           href={phoneHref}
           onClick={() => trackCallClick("sticky")}
           className="flex-1 flex items-center justify-center gap-2 bg-[#1677FF] text-[#171C22] font-bold text-base rounded py-3 min-h-[52px] hover:bg-[#0D63DA] transition-colors active:scale-[0.99]"
@@ -30,7 +28,7 @@ export default function StickyCallBar() {
         >
           <Phone size={18} />
           Call Now
-        </a> : <a href="/#instant-quote" className="flex flex-1 items-center justify-center gap-2 bg-[#1677FF] text-[#171C22] font-bold text-base rounded py-3 min-h-[52px] hover:bg-[#0D63DA] transition-colors"><Search size={18} />Instant quote</a>}
+        </a>
         {siteContent.business.whatsappEnabled && (
           <a
             href={lockoutWhatsAppHref}
