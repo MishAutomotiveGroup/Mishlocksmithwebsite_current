@@ -1,0 +1,1 @@
+ALTER TABLE `key_records` ADD `market` text DEFAULT 'EU' NOT NULL;

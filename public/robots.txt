@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin-login
+Disallow: /admin
+Disallow: /key-database
+Disallow: /quote-log
+Disallow: /api/admin/
+Disallow: /api/key-records/
+
+Sitemap: https://mishlocksmiths.co.uk/sitemap.xml

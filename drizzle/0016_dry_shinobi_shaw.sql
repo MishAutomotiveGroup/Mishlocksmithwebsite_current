@@ -1,0 +1,1 @@
+ALTER TABLE `suppliers` ADD `category` text DEFAULT 'equipment' NOT NULL;

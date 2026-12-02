@@ -1,0 +1,12 @@
+ALTER TABLE `key_records` ADD `transponder_chip` text DEFAULT '' NOT NULL;
+ALTER TABLE `key_records` ADD `frequency` text DEFAULT '' NOT NULL;
+ALTER TABLE `key_records` ADD `system` text DEFAULT '' NOT NULL;
+ALTER TABLE `key_records` ADD `dealer_key_preparation_required` integer;
+ALTER TABLE `key_records` ADD `remote_function_programming` text DEFAULT '' NOT NULL;
+ALTER TABLE `key_records` ADD `existing_keys_erase_add_key` integer;
+ALTER TABLE `key_records` ADD `existing_keys_erase_akl` integer;
+ALTER TABLE `key_records` ADD `number_of_keys_allowed` integer;
+ALTER TABLE `key_records` ADD `obd_location_photo_key` text;
+ALTER TABLE `key_records` ADD `obd_location_comments` text DEFAULT '' NOT NULL;
+ALTER TABLE `key_records` ADD `immobiliser_location_photo_key` text;
+ALTER TABLE `key_records` ADD `immobiliser_location_comments` text DEFAULT '' NOT NULL;
