@@ -7,4 +7,4 @@ Disallow: /quote-log
 Disallow: /api/admin/
 Disallow: /api/key-records/
 
-Sitemap: https://mishlocksmiths.co.uk/sitemap.xml
+Sitemap: https://mishautolocksmiths.co.uk/sitemap.xml

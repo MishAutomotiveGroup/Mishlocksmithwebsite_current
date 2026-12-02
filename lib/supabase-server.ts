@@ -6,8 +6,10 @@ type RuntimeEnv = {
 };
 
 export async function supabaseRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  const { env } = await import("cloudflare:workers");
-  const runtime = env as unknown as RuntimeEnv;
+  const runtime: RuntimeEnv = {
+    SUPABASE_URL: process.env.SUPABASE_URL,
+    SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
+  };
   const baseUrl = runtime.SUPABASE_URL?.replace(/\/$/, "");
   const apiKey = runtime.SUPABASE_SECRET_KEY;
   if (!baseUrl || !apiKey) throw new Error("Quote database is not configured.");

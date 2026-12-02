@@ -38,8 +38,11 @@ type SupabaseSession = {
 };
 
 async function runtimeConfig() {
-  const { env } = await import("cloudflare:workers");
-  const runtime = env as unknown as RuntimeEnv;
+  const runtime: RuntimeEnv = {
+    SUPABASE_URL: process.env.SUPABASE_URL,
+    SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
+    KEY_DATABASE_ADMIN_EMAIL: process.env.KEY_DATABASE_ADMIN_EMAIL,
+  };
   const baseUrl = runtime.SUPABASE_URL?.replace(/\/$/, "");
   const apiKey = runtime.SUPABASE_SECRET_KEY;
   const adminEmail = runtime.KEY_DATABASE_ADMIN_EMAIL?.trim().toLowerCase();

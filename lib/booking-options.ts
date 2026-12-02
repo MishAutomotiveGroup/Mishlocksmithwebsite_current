@@ -211,7 +211,7 @@ export function bookingOption(record: KeyRecord, keyType: BookableKeyType, stock
   if (!stockById || !supplierById) return { ...base, selectedStockItemId:null, leadTime: "", deliveryArrivalTime: null, orderCutoffTime: null, effectiveDeliveryDays: null, stockConfigured: false, stockLeadReady: false, allComponentsInStock: false };
   const universalIds=deliveryContext?.universalOptions?.filter(option=>option.keyRecordId===record.id).map(option=>option.stockItemId)??[];
   const remoteIds=keyType==="universal"?(universalIds.length?universalIds:(base.remoteStockItemId?[base.remoteStockItemId]:[])):(base.remoteStockItemId?[base.remoteStockItemId]:[]);
-  const remoteChoices=remoteIds.flatMap((id)=>{
+  const remoteChoices=remoteIds.flatMap<{ remote: StockItemAvailability; battery: StockItemAvailability | null; effective: StockItemAvailability }>((id)=>{
     const remote=stockItemAvailability(id,stockById,supplierById,deliveryContext,now);
     const item=stockById.get(id);
     if(!remote||!item)return [];

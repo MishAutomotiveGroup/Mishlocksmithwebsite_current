@@ -51,7 +51,7 @@ export const siteContent = {
     enabled: false,
   },
   seo: {
-    siteUrl: "https://mishlocksmiths.co.uk",
+    siteUrl: "https://mishautolocksmiths.co.uk",
   },
   legal: {
     privacyLastUpdated: "August 2026",

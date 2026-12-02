@@ -1,12 +1,9 @@
 import "server-only";
 
-import { env } from "cloudflare:workers";
+import { getPhotoStorage } from "./photo-storage";
 import type { KeyRecord } from "@/db/schema";
 import type { KeyRecordView } from "@/lib/key-records";
 
-type StorageEnv = {
-  BUCKET: R2Bucket;
-};
 
 export const photoSlots = [
   "car",
@@ -19,9 +16,7 @@ export const photoSlots = [
 export type PhotoSlot = (typeof photoSlots)[number];
 
 export function getBucket() {
-  const bucket = (env as unknown as StorageEnv).BUCKET;
-  if (!bucket) throw new Error("Photo storage is unavailable.");
-  return bucket;
+  return getPhotoStorage();
 }
 
 export function photoKeyForSlot(record: KeyRecord, slot: PhotoSlot) {

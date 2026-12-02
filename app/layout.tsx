@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://mishlocksmiths.co.uk"),
+  metadataBase: new URL("https://mishautolocksmiths.co.uk"),
   title: "Mish Locksmiths",
   description:
     "Mobile vehicle locksmith services across Guildford and Surrey.",
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Mish Locksmiths",
     description: "Mobile vehicle locksmith services across Guildford and Surrey.",
-    url: "https://mishlocksmiths.co.uk",
+    url: "https://mishautolocksmiths.co.uk",
     siteName: "Mish Locksmiths",
     locale: "en_GB",
     type: "website",
