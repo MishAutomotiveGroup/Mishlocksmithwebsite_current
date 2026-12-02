@@ -93,17 +93,9 @@ export default function HomePage() {
           <p className="text-white/75 text-base sm:text-lg leading-snug mb-2 max-w-lg mx-auto">
             Locked out or need a spare car key? Call now for a clear quote and live ETA.
           </p>
-          <div className="flex flex-col items-center gap-1.5 mb-7">
-            {[
-              "Lockouts £90–£110",
-              "Spare keys usually £160–£220",
-            ].map(line => (
-              <span key={line} className="inline-flex items-center gap-2 text-sm text-[#1677FF] font-semibold">
-                <span className="text-[#1677FF]">•</span>
-                {line}
-              </span>
-            ))}
-          </div>
+          <p className="mb-7 text-sm font-semibold text-[#1677FF]">
+            Clear quotes confirmed before we travel
+          </p>
 
           {/* Call CTA */}
           <a
@@ -148,7 +140,6 @@ export default function HomePage() {
               data-testid="service-card-lockout"
             >
               <h3 className="font-bold text-[#171C22] text-lg mb-1">Vehicle Lockout</h3>
-              <p className="text-2xl font-bold text-[#171C22] mb-1">£90–£110</p>
               <p className="text-sm text-[#171C22]/60 leading-relaxed mb-6 flex-1">
                 Fast, non-destructive vehicle entry across Surrey.
               </p>
@@ -169,9 +160,8 @@ export default function HomePage() {
               data-testid="service-card-spare-key"
             >
               <h3 className="font-bold text-[#171C22] text-lg mb-1">Spare Car Keys</h3>
-              <p className="text-2xl font-bold text-[#171C22] mb-1">£160–£220</p>
               <p className="text-sm text-[#171C22]/60 leading-relaxed mb-6 flex-1">
-                Working key required for most vehicles. Some keys up to £300.
+                Working key required for most vehicles. Exact quote confirmed before booking.
               </p>
               <Link
                 href="/spare-car-key"

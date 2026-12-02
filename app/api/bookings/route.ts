@@ -122,7 +122,9 @@ export async function POST(request: Request) {
       contactNumber: String(input.contactNumber).trim(),
       email: String(input.email ?? "").trim() || null,
       vehicleRegistration: String(input.vehicleRegistration).trim().toUpperCase() || "Not provided",
-      vehicleLocation: lockout ? availability.postcode : `${String(input.vehicleLocation).trim()} · ${availability.postcode}`,
+      vehicleLocation: lockout
+        ? String(input.vehicleLocation ?? "").trim() || availability.postcode
+        : `${String(input.vehicleLocation).trim()} · ${availability.postcode}`,
       vehiclePostcode: availability.postcode,
       vehicleLabel: lockout?`${lockoutVehicle.make} ${lockoutVehicle.model} — ${lockoutVehicle.year}${lockoutVehicle.generation?` (${lockoutVehicle.generation})`:""}`:`${availability.record.make} ${availability.record.model} — ${availability.record.yearFrom}${availability.record.yearTo && availability.record.yearTo !== availability.record.yearFrom ? `–${availability.record.yearTo}` : ""}${availability.record.generation ? ` (${availability.record.generation})` : ""}`,
       keyRecordId: lockout?null:availability.record.id,

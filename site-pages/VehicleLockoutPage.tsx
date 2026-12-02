@@ -127,9 +127,8 @@ export default function VehicleLockoutPage() {
             {/* Pricing */}
             <div className="bg-[#171C22]/90 border border-white/10 rounded-xl p-4 mb-4 backdrop-blur-sm">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#1677FF] mb-1.5">Vehicle Lockout</p>
-              <p className="text-4xl font-bold text-white mb-1.5">£90–£110</p>
               <p className="text-sm text-white/55">Exact price confirmed before travel.</p>
-              <p className="text-sm text-white/40">No hidden call-out fees. Never more than £110.</p>
+              <p className="text-sm text-white/40">No hidden call-out fees.</p>
             </div>
 
             {/* Availability */}

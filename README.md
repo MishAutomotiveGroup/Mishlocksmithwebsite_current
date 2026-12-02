@@ -30,6 +30,15 @@ Scripts that need writable project-scoped home, npm, XDG, and temporary paths us
 - `examples/d1/` contains an optional D1 example surface
 - `drizzle.config.ts` supports local migration generation when needed
 
+## Google Address Search
+
+The vehicle lockout quote uses Google Places Autocomplete when
+`GOOGLE_MAPS_API_KEY` is configured in the server environment. Enable Places API
+(New) and billing for the Google Cloud project, then set the key in `.env.local`
+for local development and in the deployment environment for production. Keep
+this key server-side; do not expose it as a `NEXT_PUBLIC_` variable. Without the
+key, customers can still select a postcode using the existing postcode lookup.
+
 ## Workspace Auth Headers
 
 OpenAI workspace sites can read the current user's email from
