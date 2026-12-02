@@ -23,7 +23,7 @@ export default function StickyCallBar() {
         <a
           href={phoneHref}
           onClick={() => trackCallClick("sticky")}
-          className="flex-1 flex items-center justify-center gap-2 bg-[#1677FF] text-[#171C22] font-bold text-base rounded py-3 min-h-[52px] hover:bg-[#0D63DA] transition-colors active:scale-[0.99]"
+          className="sticky-call-action flex-1 flex items-center justify-center gap-2 bg-[#1677FF] text-[#171C22] font-bold text-base rounded py-3 min-h-[52px] hover:bg-[#0D63DA] transition-colors active:scale-[0.99]"
           data-testid="button-call-sticky"
         >
           <Phone size={18} />
