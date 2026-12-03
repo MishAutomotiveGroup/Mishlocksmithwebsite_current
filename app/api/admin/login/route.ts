@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import {
   ADMIN_MFA_FACTOR_COOKIE,
-  ADMIN_MFA_MAX_AGE,
+  ADMIN_ACCESS_COOKIE,
+  ADMIN_SESSION_MAX_AGE,
   ADMIN_MFA_TOKEN_COOKIE,
   requestIsSameOrigin,
   startAdminLogin,
@@ -25,26 +26,23 @@ export async function POST(request: Request) {
     if (!result) {
       return NextResponse.json({ error: "Incorrect email or password." }, { status: 401 });
     }
-    const response = NextResponse.json({
-      stage: result.stage,
-      ...(result.stage === "setup"
-        ? { qrCode: result.qrCode, secret: result.secret, uri: result.uri }
-        : {}),
-    });
-    response.cookies.set(ADMIN_MFA_TOKEN_COOKIE, result.accessToken, {
+    const response = NextResponse.json({ loggedIn: true });
+    response.cookies.set(ADMIN_ACCESS_COOKIE, result.sessionToken, {
       httpOnly: true,
       secure: true,
       sameSite: "strict",
-      path: "/api/admin",
-      maxAge: ADMIN_MFA_MAX_AGE,
+      path: "/",
+      maxAge: ADMIN_SESSION_MAX_AGE,
     });
-    response.cookies.set(ADMIN_MFA_FACTOR_COOKIE, result.factorId, {
-      httpOnly: true,
-      secure: true,
-      sameSite: "strict",
-      path: "/api/admin",
-      maxAge: ADMIN_MFA_MAX_AGE,
-    });
+    for (const name of [ADMIN_MFA_TOKEN_COOKIE, ADMIN_MFA_FACTOR_COOKIE]) {
+      response.cookies.set(name, "", {
+        httpOnly: true,
+        secure: true,
+        sameSite: "strict",
+        path: "/api/admin",
+        maxAge: 0,
+      });
+    }
     return response;
   } catch (error) {
     console.error("Admin login failed", error);

@@ -9,7 +9,6 @@ export const ADMIN_ACCESS_COOKIE = "mish_admin_session";
 export const ADMIN_MFA_TOKEN_COOKIE = "mish_admin_mfa_token";
 export const ADMIN_MFA_FACTOR_COOKIE = "mish_admin_mfa_factor";
 export const ADMIN_SESSION_MAX_AGE = 60 * 60 * 24 * 400;
-export const ADMIN_MFA_MAX_AGE = 60 * 10;
 const LEGACY_ADMIN_EMAIL = "bigmishkah@gmail.com";
 
 type RuntimeEnv = {
@@ -18,17 +17,10 @@ type RuntimeEnv = {
   KEY_DATABASE_ADMIN_EMAIL?: string;
 };
 
-type SupabaseFactor = {
-  id: string;
-  factor_type: string;
-  status: "verified" | "unverified";
-};
-
 type SupabaseUser = {
   id: string;
   email?: string;
   updated_at?: string;
-  factors?: SupabaseFactor[];
   user_metadata?: { full_name?: string; name?: string };
 };
 
@@ -58,15 +50,6 @@ function authHeaders(apiKey: string, accessToken?: string) {
     Authorization: `Bearer ${accessToken ?? apiKey}`,
     "Content-Type": "application/json",
   };
-}
-
-async function readAuthError(response: Response) {
-  try {
-    const body = (await response.json()) as { msg?: string; message?: string; error_description?: string };
-    return body.msg ?? body.message ?? body.error_description ?? "Authentication failed.";
-  } catch {
-    return "Authentication failed.";
-  }
 }
 
 function randomToken() {
@@ -108,89 +91,7 @@ export async function startAdminLogin(email: string, password: string) {
   if (!result.access_token || !result.user?.email) return null;
   if (result.user.email.toLowerCase() !== config.adminEmail) return null;
 
-  const verifiedFactor = result.user.factors?.find(
-    (factor) => factor.factor_type === "totp" && factor.status === "verified",
-  );
-  if (verifiedFactor) {
-    return {
-      stage: "verify" as const,
-      accessToken: result.access_token,
-      factorId: verifiedFactor.id,
-    };
-  }
-
-  for (const factor of result.user.factors ?? []) {
-    if (factor.factor_type !== "totp" || factor.status !== "unverified") continue;
-    await fetch(`${config.baseUrl}/auth/v1/factors/${encodeURIComponent(factor.id)}`, {
-      method: "DELETE",
-      headers: authHeaders(config.apiKey, result.access_token),
-    });
-  }
-
-  const enrollResponse = await fetch(`${config.baseUrl}/auth/v1/factors`, {
-    method: "POST",
-    headers: authHeaders(config.apiKey, result.access_token),
-    body: JSON.stringify({
-      factor_type: "totp",
-      friendly_name: "Microsoft Authenticator",
-      issuer: "Mish Locksmiths",
-    }),
-  });
-  if (!enrollResponse.ok) throw new Error(await readAuthError(enrollResponse));
-  const enrollment = (await enrollResponse.json()) as {
-    id?: string;
-    totp?: { qr_code?: string; secret?: string; uri?: string };
-  };
-  if (!enrollment.id || !enrollment.totp?.qr_code || !enrollment.totp.secret) {
-    throw new Error("Authenticator setup could not be started.");
-  }
-  return {
-    stage: "setup" as const,
-    accessToken: result.access_token,
-    factorId: enrollment.id,
-    qrCode: enrollment.totp.qr_code,
-    secret: enrollment.totp.secret,
-    uri: enrollment.totp.uri ?? "",
-  };
-}
-
-export async function verifyAdminMfa(accessToken: string, factorId: string, code: string) {
-  const config = await runtimeConfig();
-  const challengeResponse = await fetch(
-    `${config.baseUrl}/auth/v1/factors/${encodeURIComponent(factorId)}/challenge`,
-    {
-      method: "POST",
-      headers: authHeaders(config.apiKey, accessToken),
-      body: "{}",
-    },
-  );
-  if (!challengeResponse.ok) throw new Error(await readAuthError(challengeResponse));
-  const challenge = (await challengeResponse.json()) as { id?: string };
-  if (!challenge.id) throw new Error("Authenticator challenge could not be created.");
-
-  const verifyResponse = await fetch(
-    `${config.baseUrl}/auth/v1/factors/${encodeURIComponent(factorId)}/verify`,
-    {
-      method: "POST",
-      headers: authHeaders(config.apiKey, accessToken),
-      body: JSON.stringify({ challenge_id: challenge.id, code }),
-    },
-  );
-  if (!verifyResponse.ok) throw new Error("That authenticator code is incorrect or has expired.");
-  const verified = (await verifyResponse.json()) as SupabaseSession;
-  if (!verified.access_token) throw new Error("Authenticator verification failed.");
-
-  const userResponse = await fetch(`${config.baseUrl}/auth/v1/user`, {
-    headers: authHeaders(config.apiKey, verified.access_token),
-    cache: "no-store",
-  });
-  if (!userResponse.ok) throw new Error("Authenticator verification failed.");
-  const verifiedUser = (await userResponse.json()) as SupabaseUser;
-  if (!verifiedUser.email || verifiedUser.email.toLowerCase() !== config.adminEmail) {
-    throw new Error("This account is not authorised.");
-  }
-
-  const currentUser = await getAdminUser(verifiedUser.id);
+  const currentUser = await getAdminUser(result.user.id);
   if (!currentUser?.email || currentUser.email.toLowerCase() !== config.adminEmail) {
     throw new Error("Unable to create the trusted browser session.");
   }
@@ -199,7 +100,7 @@ export async function verifyAdminMfa(accessToken: string, factorId: string, code
   const now = new Date().toISOString();
   await getDb().insert(adminSessions).values({
     tokenHash,
-    userId: verifiedUser.id,
+    userId: result.user.id,
     adminEmail: config.adminEmail,
     authUpdatedAt: currentUser.updated_at ?? now,
     createdAt: now,
