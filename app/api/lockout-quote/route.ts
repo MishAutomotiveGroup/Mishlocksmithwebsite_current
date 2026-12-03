@@ -2,7 +2,7 @@ import { requestIsSameOrigin } from "@/lib/admin-auth";
 import { calculateBookingAvailability } from "@/lib/booking-availability-server";
 import { OUTSIDE_LOCKOUT_AREA } from "@/lib/lockout-coverage";
 import { checkLockoutCoverage, checkLockoutPostcodeCoverage, LockoutCoverageError } from "@/lib/lockout-coverage-server";
-import { createLockoutReference } from "@/lib/lockout-quote-server";
+import { createLockoutReference } from "@/lib/quote-reference-server";
 
 export async function POST(request: Request) {
   if (!requestIsSameOrigin(request)) {

@@ -3,9 +3,9 @@ import "server-only";
 import { ensureDispatchSettings } from "@/lib/booking-availability-server";
 import { googleAddressDetails } from "@/lib/google-address-server";
 import { isFullLockoutPostcode, LOCKOUT_COVERAGE_UNAVAILABLE, LOCKOUT_LOCATION_REQUIRED, SPECIFIC_LOCATION_REQUIRED, type LockoutCoverageResult } from "@/lib/lockout-coverage";
-import { normaliseUKPostcode } from "@/lib/travel-time-server";
+import { normaliseUKPostcode, travelMinutesBetweenPostcodes } from "@/lib/travel-time-server";
 
-const COVERAGE_LIMIT_SECONDS = 50 * 60;
+const COVERAGE_LIMIT_MINUTES = 50;
 
 export class LockoutCoverageError extends Error {
   constructor(message: string, readonly status: number) {
@@ -37,10 +37,12 @@ export async function checkLockoutPostcodeCoverage(value: unknown) {
     throw new LockoutCoverageError(LOCKOUT_LOCATION_REQUIRED, 400);
   }
   const postcode = normaliseUKPostcode(value);
-  return await isWithinLockoutCoverage({ address: `${postcode}, UK` }) ? postcode : null;
+  const { operatingBasePostcode } = await ensureDispatchSettings();
+  const travelMinutes = await travelMinutesBetweenPostcodes(operatingBasePostcode, postcode);
+  return travelMinutes <= COVERAGE_LIMIT_MINUTES ? postcode : null;
 }
 
-async function isWithinLockoutCoverage(destination: { placeId: string } | { address: string }) {
+async function isWithinLockoutCoverage(destination: { placeId: string }) {
   const routesKey = process.env.GOOGLE_ROUTES_API_KEY || process.env.GOOGLE_MAPS_API_KEY;
   if (!routesKey) throw new LockoutCoverageError(LOCKOUT_COVERAGE_UNAVAILABLE, 503);
   const { operatingBasePostcode } = await ensureDispatchSettings();
@@ -70,5 +72,5 @@ async function isWithinLockoutCoverage(destination: { placeId: string } | { addr
   if (!duration || !/^\d+(?:\.\d+)?s$/.test(duration)) {
     throw new LockoutCoverageError("We couldn’t find a driving route to that location. Choose another nearby address or place.", 422);
   }
-  return Number(duration.slice(0, -1)) <= COVERAGE_LIMIT_SECONDS;
+  return Number(duration.slice(0, -1)) <= COVERAGE_LIMIT_MINUTES * 60;
 }

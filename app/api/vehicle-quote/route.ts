@@ -1,10 +1,11 @@
 import { getDb } from "@/db";
-import { keyRecordEquipmentConfigs, keyRecordEquipmentRequirements, keyRecordPinSupplierRequirements, keyRecordUniversalOptions, keyRecords, quoteSearches, shippingMethods, stockItems, stockItemSuppliers, suppliers, supplierShippingMethods, type KeyRecord } from "@/db/schema";
+import { keyRecordEquipmentConfigs, keyRecordEquipmentRequirements, keyRecordPinSupplierRequirements, keyRecordUniversalOptions, keyRecords, shippingMethods, stockItems, stockItemSuppliers, suppliers, supplierShippingMethods, type KeyRecord } from "@/db/schema";
 import { automatedPricesForVehicle, type AutomatedPricingService } from "@/lib/automated-pricing";
 import { findVehicleCatalogueOption, type VehicleCatalogueOption } from "@/lib/vehicle-catalogue";
 import { bookingOption, supplierLeadLabel, type DeliveryContext } from "@/lib/booking-options";
 import { jobCapability, type JobCapability } from "@/lib/equipment-capability";
 import { ensurePowerSupplyStockItem } from "@/lib/stock-server";
+import { createQuoteReference } from "@/lib/quote-reference-server";
 
 export const dynamic = "force-dynamic";
 
@@ -186,55 +187,20 @@ function keyOptionsForRecord(record: KeyRecord, automatedOptions: QuoteOption[],
   return options;
 }
 
-function randomAvailableReference(used: Set<number>) {
-  const availableCount = 9_000 - used.size;
-  if (availableCount <= 0) throw new Error("All quote reference numbers have been used.");
-
-  const randomValue = crypto.getRandomValues(new Uint32Array(1))[0];
-  let target = randomValue % availableCount;
-  for (let number = 1_000; number <= 9_999; number += 1) {
-    if (used.has(number)) continue;
-    if (target === 0) return number;
-    target -= 1;
-  }
-  throw new Error("Unable to allocate a quote reference.");
-}
-
 async function recordSearch(vehicle: VehicleCatalogueOption, input: {
   hasWorkingKey: boolean;
   serviceType: ServiceType;
   resultStatus: ResultStatus;
 }) {
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const existing = await getDb()
-      .select({ referenceNumber: quoteSearches.referenceNumber })
-      .from(quoteSearches);
-    const used = new Set(existing.flatMap((row) => (
-      typeof row.referenceNumber === "number" ? [row.referenceNumber] : []
-    )));
-    const referenceNumber = randomAvailableReference(used);
-
-    try {
-      await getDb().insert(quoteSearches).values({
-        createdAt: new Date().toISOString(),
-        make: vehicle.make,
-        model: vehicle.model,
-        year: vehicle.yearFrom,
-        yearTo: vehicle.yearTo,
-        generation: vehicle.generation,
-        serviceType: input.serviceType,
-        hasWorkingKey: input.hasWorkingKey,
-        resultStatus: input.resultStatus,
-        sourcePage: "spare-car-key",
-        referenceNumber,
-      });
-      return referenceNumber;
-    } catch (error) {
-      if (attempt === 4) throw error;
-    }
-  }
-
-  throw new Error("Unable to allocate a quote reference.");
+  return createQuoteReference({
+    ...input,
+    make: vehicle.make,
+    model: vehicle.model,
+    year: vehicle.yearFrom,
+    yearTo: vehicle.yearTo,
+    generation: vehicle.generation,
+    sourcePage: "spare-car-key",
+  });
 }
 
 function normalise(value: string) {

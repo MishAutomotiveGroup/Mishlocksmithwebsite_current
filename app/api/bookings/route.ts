@@ -5,7 +5,7 @@ import type { BookableKeyType } from "@/lib/booking-options";
 import { requestIsSameOrigin } from "@/lib/admin-auth";
 import { OUTSIDE_LOCKOUT_AREA } from "@/lib/lockout-coverage";
 import { checkLockoutCoverage, LockoutCoverageError } from "@/lib/lockout-coverage-server";
-import { createLockoutReference } from "@/lib/lockout-quote-server";
+import { createLockoutReference } from "@/lib/quote-reference-server";
 import { reserveStockForBooking, restoreCancelledBookingStock } from "@/lib/stock-server";
 import { eq, like } from "drizzle-orm";
 
