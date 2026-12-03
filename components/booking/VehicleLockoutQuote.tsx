@@ -413,7 +413,7 @@ export default function VehicleLockoutQuote() {
   }
 
   return (
-    <section id="lockout-quote" className="bg-[#F4F6F8] px-4 py-12">
+    <section id="lockout-quote" className="mb-4 scroll-mt-24 text-[#171C22]">
       <div className="mx-auto max-w-3xl rounded-2xl border bg-white p-5 shadow-lg sm:p-8">
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#1677FF]">
           Vehicle lockout

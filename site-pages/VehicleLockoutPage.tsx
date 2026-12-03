@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { Phone, CheckCircle, ChevronRight, MessageCircle } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
-import AvailabilityIndicator from "@/components/sections/AvailabilityIndicator";
+import OpenIndicator from "@/components/sections/OpenIndicator";
 import PhotoCollage from "@/components/sections/PhotoCollage";
 import { siteContent } from "@/content/siteContent";
 import { trackCallClick, trackWhatsAppClick } from "@/lib/analytics";
@@ -94,7 +94,8 @@ export default function VehicleLockoutPage() {
 
         {/* Content */}
         <div className="relative z-10 max-w-[1150px] mx-auto px-4 md:px-6">
-          <div className="pt-7 md:pt-10 pb-4 md:max-w-[55%]">
+          <div className="pb-4 md:max-w-[55%]">
+            <div className="flex min-h-[400px] flex-col pt-7 md:pt-10">
 
             <h1 className="text-4xl sm:text-5xl font-bold leading-tight mb-3 text-white">
               Locked Out of Your Car?
@@ -124,17 +125,13 @@ export default function VehicleLockoutPage() {
               </div>
             </div>
 
-            {/* Pricing */}
-            <div className="bg-[#171C22]/90 border border-white/10 rounded-xl p-4 mb-4 backdrop-blur-sm">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#1677FF] mb-1.5">Vehicle Lockout</p>
-              <p className="text-sm text-white/55">Exact price confirmed before travel.</p>
-              <p className="text-sm text-white/40">No hidden call-out fees.</p>
+            {/* Availability */}
+            <div className="mt-auto">
+              <OpenIndicator />
+            </div>
             </div>
 
-            {/* Availability */}
-            <div className="flex justify-center mb-5">
-              <AvailabilityIndicator />
-            </div>
+            <VehicleLockoutQuote />
 
             {/* Primary CTA */}
             <a
@@ -151,7 +148,6 @@ export default function VehicleLockoutPage() {
                 <span className="text-[#171C22]/60 font-normal text-sm mt-0.5">{siteContent.business.phone}</span>
               )}
             </a>
-            <VehicleLockoutQuote />
 
             {/* Secondary CTA */}
             {siteContent.business.whatsappEnabled && (
