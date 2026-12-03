@@ -1,4 +1,5 @@
 import { requestIsSameOrigin } from "@/lib/admin-auth";
+import { googleAddressDetails } from "@/lib/google-address-server";
 
 export const dynamic = "force-dynamic";
 
@@ -8,11 +9,6 @@ type GoogleSuggestion = {
     text?: { text?: string };
   };
 };
-type GoogleAddressDetails = {
-  formattedAddress?: string;
-  addressComponents?: Array<{ longText?: string; types?: string[] }>;
-};
-
 function sessionTokenIsValid(value: unknown): value is string {
   return typeof value === "string" && /^[A-Za-z0-9-]{16,128}$/.test(value);
 }
@@ -93,35 +89,21 @@ export async function POST(request: Request) {
       ) {
         return Response.json({ error: "Invalid address selection." }, { status: 400 });
       }
-      const url = new URL(
-        `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`,
-      );
-      url.searchParams.set("sessionToken", sessionToken);
-      const response = await fetch(url, {
-        headers: {
-          "X-Goog-Api-Key": apiKey,
-          "X-Goog-FieldMask": "formattedAddress,addressComponents",
-        },
-        signal: AbortSignal.timeout(8_000),
-      });
-      if (!response.ok) {
+      const result = await googleAddressDetails(apiKey, placeId, sessionToken);
+      if (!result) {
         return Response.json(
           { error: "We could not load that address. Please choose another." },
           { status: 502 },
         );
       }
-      const result = (await response.json()) as GoogleAddressDetails;
-      const postcode = result.addressComponents?.find((component) =>
-        component.types?.includes("postal_code"),
-      )?.longText;
-      if (!result.formattedAddress || !postcode) {
+      if (!result.address || !result.postcode) {
         return Response.json(
           { error: "Choose an address that includes a UK postcode." },
           { status: 422 },
         );
       }
       return Response.json(
-        { address: result.formattedAddress, postcode },
+        result,
         { headers: { "Cache-Control": "private, no-store" } },
       );
     }

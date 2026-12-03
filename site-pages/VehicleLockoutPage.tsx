@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "wouter";
 import { Phone, CheckCircle, ChevronRight, MessageCircle } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
@@ -6,7 +6,8 @@ import OpenIndicator from "@/components/sections/OpenIndicator";
 import PhotoCollage from "@/components/sections/PhotoCollage";
 import { siteContent } from "@/content/siteContent";
 import { trackCallClick, trackWhatsAppClick } from "@/lib/analytics";
-import VehicleLockoutQuote from "@/components/booking/VehicleLockoutQuote";
+import VehicleLockoutQuote, { type VehicleLockoutQuoteHandle } from "@/components/booking/VehicleLockoutQuote";
+import LockoutCoverageCheck from "@/components/booking/LockoutCoverageCheck";
 
 const hasPhone = siteContent.business.phone !== "PHONE_NUMBER_PLACEHOLDER";
 const phoneHref = hasPhone
@@ -62,6 +63,8 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 }
 
 export default function VehicleLockoutPage() {
+  const quoteRef = useRef<VehicleLockoutQuoteHandle>(null);
+
   return (
     <PageLayout
       meta={{
@@ -131,9 +134,9 @@ export default function VehicleLockoutPage() {
             </div>
             </div>
 
-            <div className="relative isolate mb-4">
-              <div aria-hidden="true" className="absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 bg-[#F4F6F8]" />
-              <VehicleLockoutQuote />
+            <div className="relative isolate mb-4 py-5 sm:py-7">
+              <div aria-hidden="true" className="absolute inset-y-0 -inset-x-[100vw] -z-10 bg-[#F4F6F8]" />
+              <VehicleLockoutQuote ref={quoteRef} />
             </div>
 
             {/* Primary CTA */}
@@ -163,7 +166,7 @@ export default function VehicleLockoutPage() {
                 data-testid="button-whatsapp-hero"
               >
                 <MessageCircle size={18} />
-                Message on WhatsApp
+                Message us on WhatsApp
               </a>
             )}
 
@@ -203,7 +206,15 @@ export default function VehicleLockoutPage() {
               <p className="text-sm text-[#171C22]/60 leading-relaxed mb-4 max-w-sm mx-auto">
                 For non-urgent questions, send us a WhatsApp message with your vehicle make, model, location and what has happened.
               </p>
-              <a
+              <div className="mx-auto flex max-w-xs flex-col gap-2">
+                <a
+                  href={phoneHref}
+                  onClick={() => trackCallClick("lockout-contact")}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded bg-[#1677FF] px-5 py-2.5 text-sm font-bold text-[#171C22] transition-colors hover:bg-[#0D63DA]"
+                >
+                  <Phone size={16} /> Call Now
+                </a>
+                <a
                 href={nonUrgentWhatsAppHref}
                 onClick={() => trackWhatsAppClick("lockout-not-urgent")}
                 target="_blank"
@@ -212,8 +223,9 @@ export default function VehicleLockoutPage() {
                 data-testid="button-whatsapp-not-urgent"
               >
                 <MessageCircle size={16} className="text-[#1677FF]" />
-                Message on WhatsApp
-              </a>
+                Message us on WhatsApp
+                </a>
+              </div>
             </div>
           </div>
         </section>
@@ -230,18 +242,16 @@ export default function VehicleLockoutPage() {
             {[
               {
                 n: "1",
-                title: "Tell Us Your Location",
-                desc: "Give us your vehicle make, model, location and what has happened.",
+                title: "Tell us your vehicle and location or quote reference number",
               },
               {
                 n: "2",
-                title: "Get a Quote and ETA",
-                desc: "We confirm availability, give you a clear quote and provide a live ETA before dispatch.",
+                title: "We confirm availability and ETA",
               },
               {
                 n: "3",
                 title: "Vehicle Entry",
-                desc: "If suitable, we attend and use non-destructive entry methods where possible.",
+                desc: "We arrive on site and get you back in as quickly as possible.",
               },
             ].map(step => (
               <div key={step.n} className="flex flex-col" data-testid={`step-${step.n}`}>
@@ -249,7 +259,7 @@ export default function VehicleLockoutPage() {
                   {step.n}
                 </div>
                 <h3 className="font-bold text-[#171C22] mb-1.5">{step.title}</h3>
-                <p className="text-sm text-[#171C22]/65 leading-relaxed">{step.desc}</p>
+                {step.desc && <p className="text-sm text-[#171C22]/65 leading-relaxed">{step.desc}</p>}
               </div>
             ))}
           </div>
@@ -280,7 +290,7 @@ export default function VehicleLockoutPage() {
               </span>
             ))}
           </div>
-          <p className="text-sm text-[#171C22]/60 mb-6">Don't see your area listed? Call us to check availability for your location.</p>
+          <LockoutCoverageCheck phoneHref={phoneHref} onGetQuote={(location) => quoteRef.current?.prefillLocation(location)} />
           <Link
             href="/areas-we-cover"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#171C22] border border-[#171C22]/20 rounded px-5 py-2.5 hover:border-[#171C22]/50 transition-colors min-h-[44px]"
