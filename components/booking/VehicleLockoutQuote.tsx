@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { CheckCircle2, Loader2, Search } from "lucide-react";
 import AvailabilitySlotPicker, {
   type SharedAvailabilitySlot,
@@ -54,7 +54,10 @@ function mergeSlots(
   return [...map.values()].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
 
-export default function VehicleLockoutQuote() {
+export type LockoutQuoteLocation = { postcode: string; address: string };
+export type VehicleLockoutQuoteHandle = { prefillLocation: (location: LockoutQuoteLocation) => void };
+
+export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQuoteHandle> }) {
   const [records, setRecords] = useState<Vehicle[]>([]);
   const [mode, setMode] = useState<"registration" | "manual">("registration");
   const [registration, setRegistration] = useState("");
@@ -68,6 +71,7 @@ export default function VehicleLockoutQuote() {
   const [postcode, setPostcode] = useState("");
   const [postcodeConfirmed, setPostcodeConfirmed] = useState("");
   const [vehicleLocation, setVehicleLocation] = useState("");
+  const [locationPrefilled, setLocationPrefilled] = useState(false);
   const [suggestions, setSuggestions] = useState<PostcodeSuggestion[]>([]);
   const [addressSuggestions, setAddressSuggestions] = useState<AddressSuggestion[]>([]);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
@@ -75,6 +79,8 @@ export default function VehicleLockoutQuote() {
   const [addressSearchLoading, setAddressSearchLoading] = useState(false);
   const [addressSearchUnavailable, setAddressSearchUnavailable] = useState(false);
   const addressSessionToken = useRef("");
+  const quoteSection = useRef<HTMLElement>(null);
+  const locationRevision = useRef(0);
   const [slots, setSlots] = useState<SharedAvailabilitySlot[]>([]);
   const [slot, setSlot] = useState("");
   const [quoted, setQuoted] = useState(false);
@@ -201,6 +207,28 @@ export default function VehicleLockoutQuote() {
     setConfirmed(null);
     setError("");
   }
+
+  useImperativeHandle(ref, () => ({
+    prefillLocation(location) {
+      if (!submitting && !confirmed) {
+        locationRevision.current += 1;
+        setPostcode(location.address);
+        setPostcodeConfirmed(location.postcode);
+        setVehicleLocation(location.address);
+        setLocationPrefilled(true);
+        setSuggestionsOpen(false);
+        setSuggestions([]);
+        setAddressSuggestions([]);
+        setPostcodeLoading(false);
+        setAddressSearchLoading(false);
+        setLoading(false);
+        resetQuote();
+      }
+      quoteSection.current?.focus({ preventScroll: true });
+      quoteSection.current?.scrollIntoView({ block: "start" });
+    },
+  }));
+
   async function lookupRegistration() {
     const value = registration.toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (value.length < 2) {
@@ -235,6 +263,7 @@ export default function VehicleLockoutQuote() {
     }
   }
   async function selectPostcode(rawPostcode: string, addressLabel?: string) {
+    const revision = ++locationRevision.current;
     setSuggestionsOpen(false);
     setSuggestions([]);
     setAddressSuggestions([]);
@@ -251,6 +280,7 @@ export default function VehicleLockoutQuote() {
         withinServiceArea?: boolean;
         error?: string;
       };
+      if (revision !== locationRevision.current) return;
       if (!response.ok || !body.postcode)
         throw new Error(body.error ?? "We could not check that postcode.");
       if (!body.withinServiceArea)
@@ -261,16 +291,18 @@ export default function VehicleLockoutQuote() {
       setPostcodeConfirmed(body.postcode);
       setVehicleLocation(addressLabel ?? body.postcode);
     } catch (cause) {
+      if (revision !== locationRevision.current) return;
       setPostcodeConfirmed("");
       setVehicleLocation("");
       setError(
         cause instanceof Error ? cause.message : "Postcode check failed.",
       );
     } finally {
-      setPostcodeLoading(false);
+      if (revision === locationRevision.current) setPostcodeLoading(false);
     }
   }
   async function selectAddress(item: AddressSuggestion) {
+    const revision = ++locationRevision.current;
     setSuggestionsOpen(false);
     setAddressSuggestions([]);
     setSuggestions([]);
@@ -291,12 +323,14 @@ export default function VehicleLockoutQuote() {
         postcode?: string;
         error?: string;
       };
+      if (revision !== locationRevision.current) return;
       if (!response.ok || !body.address || !body.postcode) {
         throw new Error(body.error ?? "Choose an address that includes a UK postcode.");
       }
       addressSessionToken.current = "";
       await selectPostcode(body.postcode, body.address);
     } catch (cause) {
+      if (revision !== locationRevision.current) return;
       setError(cause instanceof Error ? cause.message : "Address lookup failed.");
       setPostcodeLoading(false);
     }
@@ -318,20 +352,23 @@ export default function VehicleLockoutQuote() {
       setError("Select the vehicle and confirm its postcode first.");
       return;
     }
+    const revision = locationRevision.current;
     setLoading(true);
     setError("");
     try {
       const body = await requestAvailability();
+      if (revision !== locationRevision.current) return;
       setSlots(mergeSlots(body.slots, body.unavailableSlots));
       setQuoted(true);
     } catch (cause) {
+      if (revision !== locationRevision.current) return;
       setError(
         cause instanceof Error
           ? cause.message
           : "Unable to calculate your quote.",
       );
     } finally {
-      setLoading(false);
+      if (revision === locationRevision.current) setLoading(false);
     }
   }
 
@@ -413,12 +450,12 @@ export default function VehicleLockoutQuote() {
   }
 
   return (
-    <section id="lockout-quote" className="mb-4 scroll-mt-24 text-[#171C22]">
+    <section id="lockout-quote" ref={quoteSection} tabIndex={-1} aria-labelledby="lockout-quote-heading" className="scroll-mt-24 text-[#171C22] focus:outline-none">
       <div className="mx-auto max-w-3xl rounded-2xl border bg-white p-5 shadow-lg sm:p-8">
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#1677FF]">
           Vehicle lockout
         </p>
-        <h2 className="mt-1 text-2xl font-extrabold text-[#171C22]">
+        <h2 id="lockout-quote-heading" className="mt-1 text-2xl font-extrabold text-[#171C22]">
           Get an instant quote
         </h2>
         <p className="mt-2 text-sm text-slate-600">
@@ -632,7 +669,7 @@ export default function VehicleLockoutQuote() {
                 ) : null}
               </div>
             )}
-            {vehicleReady ? (
+            {vehicleReady || locationPrefilled ? (
               <section className="rounded-xl border bg-slate-50 p-4">
                 <label className="relative block text-sm font-bold">
                   Vehicle address <span className="text-red-600">*</span>
@@ -644,6 +681,10 @@ export default function VehicleLockoutQuote() {
                       window.setTimeout(() => setSuggestionsOpen(false), 120)
                     }
                     onChange={(event) => {
+                      locationRevision.current += 1;
+                      setPostcodeLoading(false);
+                      setAddressSearchLoading(false);
+                      setLoading(false);
                       setPostcode(event.target.value);
                       setPostcodeConfirmed("");
                       setVehicleLocation("");

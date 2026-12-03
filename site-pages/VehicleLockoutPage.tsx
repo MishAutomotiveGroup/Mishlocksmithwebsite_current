@@ -215,15 +215,15 @@ export default function VehicleLockoutPage() {
                   <Phone size={16} /> Call Now
                 </a>
                 <a
-                href={nonUrgentWhatsAppHref}
-                onClick={() => trackWhatsAppClick("lockout-not-urgent")}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 border border-[#1677FF] text-[#171C22] font-semibold text-sm rounded hover:bg-[#1677FF]/10 transition-colors min-h-[44px]"
-                data-testid="button-whatsapp-not-urgent"
-              >
-                <MessageCircle size={16} className="text-[#1677FF]" />
-                Message us on WhatsApp
+                  href={nonUrgentWhatsAppHref}
+                  onClick={() => trackWhatsAppClick("lockout-not-urgent")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 border border-[#1677FF] text-[#171C22] font-semibold text-sm rounded hover:bg-[#1677FF]/10 transition-colors min-h-[44px]"
+                  data-testid="button-whatsapp-not-urgent"
+                >
+                  <MessageCircle size={16} className="text-[#1677FF]" />
+                  Message us on WhatsApp
                 </a>
               </div>
             </div>
@@ -276,7 +276,7 @@ export default function VehicleLockoutPage() {
             Mobile Vehicle Entry Across Surrey
           </h2>
           <p className="text-[#171C22]/65 mb-6 text-sm leading-relaxed max-w-xl">
-            Based in Guildford, we provide mobile vehicle lockout help to car owners across Surrey and nearby areas. Call with your location and we'll confirm availability and ETA before we set off.
+            Based in Guildford, we provide mobile vehicle lockout help across Surrey and nearby areas. We’ll confirm availability and ETA before we set off.
           </p>
           <p className="text-xs font-semibold uppercase tracking-wider text-[#171C22]/40 mb-3">Some of the areas we cover</p>
           <div className="flex flex-wrap gap-2 mb-4">
