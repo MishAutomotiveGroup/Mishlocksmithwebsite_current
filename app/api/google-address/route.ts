@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 type GoogleSuggestion = {
   placePrediction?: {
     placeId?: string;
+    types?: string[];
     text?: { text?: string };
   };
 };
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
             "Content-Type": "application/json",
             "X-Goog-Api-Key": apiKey,
             "X-Goog-FieldMask":
-              "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text",
+              "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text,suggestions.placePrediction.types",
           },
           body: JSON.stringify({
             input,
@@ -72,7 +73,7 @@ export async function POST(request: Request) {
       const suggestions = (result.suggestions ?? []).flatMap((suggestion) => {
         const prediction = suggestion.placePrediction;
         if (!prediction?.placeId || !prediction.text?.text) return [];
-        return [{ placeId: prediction.placeId, description: prediction.text.text }];
+        return [{ placeId: prediction.placeId, description: prediction.text.text, types: prediction.types ?? [] }];
       });
       return Response.json(
         { suggestions },
@@ -103,7 +104,7 @@ export async function POST(request: Request) {
         );
       }
       return Response.json(
-        result,
+        { address: result.address, postcode: result.postcode },
         { headers: { "Cache-Control": "private, no-store" } },
       );
     }

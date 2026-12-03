@@ -7,6 +7,11 @@ import AvailabilitySlotPicker, {
 } from "@/components/booking/AvailabilitySlotPicker";
 import SearchableSelect from "@/components/vehicle-search/SearchableSelect";
 import { rememberBooking } from "@/lib/customer-bookings";
+import LockoutLocationField from "@/components/booking/LockoutLocationField";
+import {
+  fetchLockoutCoverage, LOCKOUT_COVERAGE_UNAVAILABLE, OUTSIDE_LOCKOUT_AREA, SPECIFIC_LOCATION_REQUIRED,
+  type LockoutPlaceSelection, type LockoutQuoteLocation,
+} from "@/lib/lockout-coverage";
 
 type Vehicle = {
   id: string;
@@ -22,15 +27,6 @@ type RegVehicle = {
   model: string;
   year: number | null;
 };
-type PostcodeSuggestion = {
-  postcode: string;
-  locality: string;
-  widerArea: string | null;
-};
-type AddressSuggestion = {
-  placeId: string;
-  description: string;
-};
 type Availability = {
   bookable?: boolean;
   slots?: SharedAvailabilitySlot[];
@@ -39,9 +35,6 @@ type Availability = {
   error?: string;
 };
 
-function normalise(value: string) {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, "");
-}
 function money(pence: number) {
   return `£${(pence / 100).toFixed(0)}`;
 }
@@ -54,7 +47,6 @@ function mergeSlots(
   return [...map.values()].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
 
-export type LockoutQuoteLocation = { postcode: string; address: string };
 export type VehicleLockoutQuoteHandle = { prefillLocation: (location: LockoutQuoteLocation) => void };
 
 export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQuoteHandle> }) {
@@ -68,17 +60,11 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
   const [vehicle, setVehicle] = useState<RegVehicle | null>(null);
   const [vehicleYear, setVehicleYear] = useState("");
   const [vehicleConfirmed, setVehicleConfirmed] = useState(false);
-  const [postcode, setPostcode] = useState("");
-  const [postcodeConfirmed, setPostcodeConfirmed] = useState("");
-  const [vehicleLocation, setVehicleLocation] = useState("");
+  const [locationInput, setLocationInput] = useState("");
+  const [location, setLocation] = useState<LockoutQuoteLocation | null>(null);
   const [locationPrefilled, setLocationPrefilled] = useState(false);
-  const [suggestions, setSuggestions] = useState<PostcodeSuggestion[]>([]);
-  const [addressSuggestions, setAddressSuggestions] = useState<AddressSuggestion[]>([]);
-  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
-  const [postcodeLoading, setPostcodeLoading] = useState(false);
-  const [addressSearchLoading, setAddressSearchLoading] = useState(false);
-  const [addressSearchUnavailable, setAddressSearchUnavailable] = useState(false);
-  const addressSessionToken = useRef("");
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationError, setLocationError] = useState("");
   const quoteSection = useRef<HTMLElement>(null);
   const locationRevision = useRef(0);
   const [slots, setSlots] = useState<SharedAvailabilitySlot[]>([]);
@@ -99,78 +85,6 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
       .then((body: { records?: Vehicle[] }) => setRecords(body.records ?? []))
       .catch(() => setError("Vehicle choices are temporarily unavailable."));
   }, []);
-  useEffect(() => {
-    if (!suggestionsOpen) return;
-    const query = postcode.trim().toUpperCase();
-    if (!/^[A-Z]{1,2}\d[A-Z\d]?(?:\s?[A-Z\d]{0,3})?$/.test(query)) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      setAddressSearchLoading(true);
-      try {
-        const response = await fetch(
-          `/api/postcode-suggestions?query=${encodeURIComponent(query)}`,
-          { cache: "no-store", signal: controller.signal },
-        );
-        const body = (await response.json()) as {
-          suggestions?: PostcodeSuggestion[];
-        };
-        if (response.ok) setSuggestions(body.suggestions ?? []);
-      } finally {
-        if (!controller.signal.aborted) setPostcodeLoading(false);
-      }
-    }, 250);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [postcode, suggestionsOpen]);
-  useEffect(() => {
-    const query = postcode.trim();
-    if (!suggestionsOpen || query.length < 3) {
-      return;
-    }
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      setPostcodeLoading(true);
-      try {
-        if (!addressSessionToken.current) {
-          addressSessionToken.current = window.crypto.randomUUID();
-        }
-        const response = await fetch("/api/google-address", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "suggest",
-            input: query,
-            sessionToken: addressSessionToken.current,
-          }),
-          signal: controller.signal,
-        });
-        const body = (await response.json()) as {
-          suggestions?: AddressSuggestion[];
-          error?: string;
-        };
-        if (response.status === 503) {
-          setAddressSearchUnavailable(true);
-          setAddressSuggestions([]);
-          return;
-        }
-        if (!response.ok) throw new Error(body.error ?? "Address search failed.");
-        setAddressSearchUnavailable(false);
-        setAddressSuggestions(body.suggestions ?? []);
-      } catch (cause) {
-        if (controller.signal.aborted) return;
-        setError(cause instanceof Error ? cause.message : "Address search failed.");
-      } finally {
-        if (!controller.signal.aborted) setAddressSearchLoading(false);
-      }
-    }, 250);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [postcode, suggestionsOpen]);
-
   const makes = useMemo(
     () => [...new Set(records.map((item) => item.make))].sort(),
     [records],
@@ -212,15 +126,11 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
     prefillLocation(location) {
       if (!submitting && !confirmed) {
         locationRevision.current += 1;
-        setPostcode(location.address);
-        setPostcodeConfirmed(location.postcode);
-        setVehicleLocation(location.address);
+        setLocationInput(location.address);
+        setLocation(location);
         setLocationPrefilled(true);
-        setSuggestionsOpen(false);
-        setSuggestions([]);
-        setAddressSuggestions([]);
-        setPostcodeLoading(false);
-        setAddressSearchLoading(false);
+        setLocationLoading(false);
+        setLocationError("");
         setLoading(false);
         resetQuote();
       }
@@ -262,82 +172,39 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
       setRegLoading(false);
     }
   }
-  async function selectPostcode(rawPostcode: string, addressLabel?: string) {
-    const revision = ++locationRevision.current;
-    setSuggestionsOpen(false);
-    setSuggestions([]);
-    setAddressSuggestions([]);
-    setPostcodeLoading(true);
-    setError("");
+  function editLocation(value: string) {
+    locationRevision.current += 1;
+    setLocationInput(value);
+    setLocation(null);
+    setLocationError("");
+    setLocationLoading(false);
+    setLoading(false);
     resetQuote();
-    try {
-      const response = await fetch(
-        `/api/postcode-check?postcode=${encodeURIComponent(rawPostcode)}`,
-        { cache: "no-store" },
-      );
-      const body = (await response.json()) as {
-        postcode?: string;
-        withinServiceArea?: boolean;
-        error?: string;
-      };
-      if (revision !== locationRevision.current) return;
-      if (!response.ok || !body.postcode)
-        throw new Error(body.error ?? "We could not check that postcode.");
-      if (!body.withinServiceArea)
-        throw new Error(
-          "Sorry, online booking is available for locations up to 1 hour 5 minutes from our operating base.",
-        );
-      setPostcode(addressLabel ?? body.postcode);
-      setPostcodeConfirmed(body.postcode);
-      setVehicleLocation(addressLabel ?? body.postcode);
-    } catch (cause) {
-      if (revision !== locationRevision.current) return;
-      setPostcodeConfirmed("");
-      setVehicleLocation("");
-      setError(
-        cause instanceof Error ? cause.message : "Postcode check failed.",
-      );
-    } finally {
-      if (revision === locationRevision.current) setPostcodeLoading(false);
-    }
   }
-  async function selectAddress(item: AddressSuggestion) {
-    const revision = ++locationRevision.current;
-    setSuggestionsOpen(false);
-    setAddressSuggestions([]);
-    setSuggestions([]);
-    setPostcodeLoading(true);
-    setError("");
+
+  async function selectLocation(place: LockoutPlaceSelection) {
+    editLocation(place.description);
+    const revision = locationRevision.current;
+    setLocationLoading(true);
     try {
-      const response = await fetch("/api/google-address", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "details",
-          placeId: item.placeId,
-          sessionToken: addressSessionToken.current,
-        }),
-      });
-      const body = (await response.json()) as {
-        address?: string;
-        postcode?: string;
-        error?: string;
-      };
+      const coverage = await fetchLockoutCoverage(place);
       if (revision !== locationRevision.current) return;
-      if (!response.ok || !body.address || !body.postcode) {
-        throw new Error(body.error ?? "Choose an address that includes a UK postcode.");
+      if (coverage.covered) {
+        setLocationInput(coverage.location.address);
+        setLocation(coverage.location);
+      } else {
+        setLocationError(OUTSIDE_LOCKOUT_AREA);
       }
-      addressSessionToken.current = "";
-      await selectPostcode(body.postcode, body.address);
     } catch (cause) {
-      if (revision !== locationRevision.current) return;
-      setError(cause instanceof Error ? cause.message : "Address lookup failed.");
-      setPostcodeLoading(false);
+      if (revision === locationRevision.current) setLocationError(cause instanceof Error ? cause.message : LOCKOUT_COVERAGE_UNAVAILABLE);
+    } finally {
+      if (revision === locationRevision.current) setLocationLoading(false);
     }
   }
-  async function requestAvailability() {
+
+  async function requestAvailability(postcode: string) {
     const response = await fetch(
-      `/api/booking-availability?recordId=vehicle-lockout&keyType=universal&postcode=${encodeURIComponent(postcodeConfirmed)}`,
+      `/api/booking-availability?recordId=vehicle-lockout&keyType=universal&postcode=${encodeURIComponent(postcode)}`,
       { cache: "no-store" },
     );
     const body = (await response.json()) as Availability;
@@ -348,15 +215,15 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
     return body;
   }
   async function getQuote() {
-    if (!vehicleReady || !postcodeConfirmed) {
-      setError("Select the vehicle and confirm its postcode first.");
+    if (!vehicleReady || !location) {
+      setError(SPECIFIC_LOCATION_REQUIRED);
       return;
     }
     const revision = locationRevision.current;
     setLoading(true);
     setError("");
     try {
-      const body = await requestAvailability();
+      const body = await requestAvailability(location.postcode);
       if (revision !== locationRevision.current) return;
       setSlots(mergeSlots(body.slots, body.unavailableSlots));
       setQuoted(true);
@@ -374,7 +241,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
 
   async function book(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selectedSlot) return;
+    if (!selectedSlot || !location) return;
     setSubmitting(true);
     setError("");
     const form = new FormData(event.currentTarget);
@@ -404,8 +271,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
           vehicleYear: chosenVehicle.year,
           vehicleGeneration: chosenVehicle.generation,
           vehicleRegistration: registration,
-          vehiclePostcode: postcodeConfirmed,
-          vehicleLocation,
+          vehiclePlaceId: location.placeId,
           customerName: form.get("customerName"),
           contactNumber: form.get("contactNumber"),
           email: form.get("email"),
@@ -420,7 +286,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
         error?: string;
       };
       if (body.code === "SLOT_UNAVAILABLE") {
-        const refreshed = await requestAvailability();
+        const refreshed = await requestAvailability(location.postcode);
         setSlots(mergeSlots(refreshed.slots, refreshed.unavailableSlots));
         setSlot("");
         throw new Error(
@@ -566,7 +432,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                               setVehicleConfirmed(true);
                               resetQuote();
                             }}
-                            className="rounded-lg bg-[#1677FF] px-4 py-2.5 text-sm font-bold text-white"
+                            className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800"
                           >
                             Yes, correct
                           </button>
@@ -579,7 +445,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                               setVehicleYear("");
                               resetQuote();
                             }}
-                            className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700"
+                            className="rounded-lg bg-red-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-800"
                           >
                             No
                           </button>
@@ -671,97 +537,25 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
             )}
             {vehicleReady || locationPrefilled ? (
               <section className="rounded-xl border bg-slate-50 p-4">
-                <label className="relative block text-sm font-bold">
-                  Vehicle address <span className="text-red-600">*</span>
-                  <input
-                    value={postcode}
-                    autoComplete="off"
-                    onFocus={() => setSuggestionsOpen(true)}
-                    onBlur={() =>
-                      window.setTimeout(() => setSuggestionsOpen(false), 120)
-                    }
-                    onChange={(event) => {
-                      locationRevision.current += 1;
-                      setPostcodeLoading(false);
-                      setAddressSearchLoading(false);
-                      setLoading(false);
-                      setPostcode(event.target.value);
-                      setPostcodeConfirmed("");
-                      setVehicleLocation("");
-                      setAddressSuggestions([]);
-                      setSuggestionsOpen(true);
-                      resetQuote();
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") {
-                        setSuggestionsOpen(false);
-                        return;
-                      }
-                      if (event.key === "Enter" && addressSuggestions[0]) {
-                        event.preventDefault();
-                        void selectAddress(addressSuggestions[0]);
-                        return;
-                      }
-                      if (event.key === "Enter" && suggestions[0]) {
-                        event.preventDefault();
-                        void selectPostcode(suggestions[0].postcode);
-                      }
-                    }}
-                    className="mt-2 h-11 w-full rounded-xl border bg-white px-3 font-normal"
-                    placeholder="Start typing a UK address"
-                  />
-                  {suggestionsOpen && (addressSuggestions.length > 0 || suggestions.length > 0) ? (
-                    <div className="absolute z-20 mt-1 w-full rounded-xl border bg-white p-1 shadow-lg">
-                      {addressSuggestions.map((item) => (
-                        <button
-                          key={item.placeId}
-                          type="button"
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() => void selectAddress(item)}
-                          className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-50"
-                        >
-                          {item.description}
-                        </button>
-                      ))}
-                      {suggestions.map((item) => (
-                        <button
-                          key={item.postcode}
-                          type="button"
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() => void selectPostcode(item.postcode)}
-                          className="block w-full rounded-lg px-3 py-2 text-left hover:bg-slate-50"
-                        >
-                          <strong>{item.postcode}</strong>
-                          <span className="ml-2 text-xs text-slate-500">
-                            {item.locality}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
-                </label>
-                {addressSearchUnavailable ? (
-                  <p className="mt-2 text-xs text-amber-700">
-                    Google address search is not configured. You can still select a postcode.
+                <LockoutLocationField value={locationInput} busy={locationLoading} confirmed={Boolean(location)} onChange={editLocation} onSelect={selectLocation} />
+                {locationLoading ? (
+                  <p role="status" className="mt-2 flex items-center gap-2 text-sm text-slate-600">
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Checking coverage?
                   </p>
+                ) : location ? (
+                  <p role="status" className="mt-2 text-xs font-bold text-emerald-700">Location confirmed</p>
                 ) : null}
-                {postcodeLoading || addressSearchLoading ? (
-                  <p className="mt-2 flex items-center gap-2 text-xs text-slate-500">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Searching or checking location…
-                  </p>
-                ) : postcodeConfirmed ? (
-                  <p className="mt-2 text-xs font-bold text-emerald-700">
-                    Location confirmed
-                  </p>
-                ) : null}
+                {locationError && (
+                  <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-base font-bold text-red-800">{locationError}</p>
+                )}
               </section>
             ) : null}
             {!quoted ? (
               <button
                 type="button"
                 onClick={() => void getQuote()}
-                disabled={loading || !vehicleReady || !postcodeConfirmed}
+                disabled={loading || !vehicleReady || !location}
                 className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[#1677FF] px-4 font-extrabold text-white disabled:opacity-40"
               >
                 {loading ? (
@@ -825,7 +619,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
               </>
             )}
             {error ? (
-              <p className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">
+              <p role="alert" className={`rounded-lg bg-red-50 p-3 font-semibold text-red-700 ${error === OUTSIDE_LOCKOUT_AREA ? "text-base" : "text-sm"}`}>
                 {error}
               </p>
             ) : null}

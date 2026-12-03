@@ -36,8 +36,8 @@ The vehicle lockout quote uses Google Places Autocomplete when
 `GOOGLE_MAPS_API_KEY` is configured in the server environment. Enable Places API
 (New) and billing for the Google Cloud project, then set the key in `.env.local`
 for local development and in the deployment environment for production. Keep
-this key server-side; do not expose it as a `NEXT_PUBLIC_` variable. Without the
-key, customers can still select a postcode using the existing postcode lookup.
+this key server-side; do not expose it as a `NEXT_PUBLIC_` variable. Lockout
+quotes require a numbered address or named place selected from Google Places.
 
 The lockout coverage checker also requires Google Routes API. Enable it on the
 server key or set a separate `GOOGLE_ROUTES_API_KEY` in each deployment. The

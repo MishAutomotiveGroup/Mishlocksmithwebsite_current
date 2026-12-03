@@ -117,8 +117,10 @@ export async function calculateBookingAvailability(recordId: string, keyType: Bo
   const db = getDb();
   const now = new Date();
   const settings = await ensureDispatchSettings();
-  const serviceArea = await checkPostcodeServiceArea(postcode, settings.operatingBasePostcode);
-  if (!serviceArea.withinServiceArea) throw new Error("Sorry, we don’t service your area yet. Online booking is currently available for locations up to 1 hour 5 minutes from the operating base.");
+  if (!isLockout) {
+    const serviceArea = await checkPostcodeServiceArea(postcode, settings.operatingBasePostcode);
+    if (!serviceArea.withinServiceArea) throw new Error("Sorry, we don’t service your area yet. Online booking is currently available for locations up to 1 hour 5 minutes from the operating base.");
+  }
 
   const [record, stockRows, supplierRows, shippingRows, supplierShippingRows, stockSupplierRows, universalOptions, hoursRows, equipmentConfigs, equipmentRequirements, pinSupplierRequirements] = await Promise.all([
     db.query.keyRecords.findFirst({ where: eq(keyRecords.id, recordId) }), db.select().from(stockItems),

@@ -3,6 +3,8 @@ import { bookings, keyRecords, quoteSearches } from "@/db/schema";
 import { calculateBookingAvailability } from "@/lib/booking-availability-server";
 import type { BookableKeyType } from "@/lib/booking-options";
 import { requestIsSameOrigin } from "@/lib/admin-auth";
+import { OUTSIDE_LOCKOUT_AREA } from "@/lib/lockout-coverage";
+import { checkLockoutCoverage, LockoutCoverageError } from "@/lib/lockout-coverage-server";
 import { reserveStockForBooking, restoreCancelledBookingStock } from "@/lib/stock-server";
 import { eq, like } from "drizzle-orm";
 
@@ -88,7 +90,7 @@ export async function POST(request: Request) {
     const keyType = String(input.keyType ?? "") as BookableKeyType;
     const appointmentAt = new Date(String(input.startsAt ?? ""));
     if ((!lockout&&(!recordId||!["universal", "aftermarket", "oem"].includes(keyType))) || Number.isNaN(appointmentAt.getTime())) throw new Error("Choose a valid service and appointment.");
-    const required = lockout ? ["customerName", "contactNumber", "vehiclePostcode"] as const : ["customerName", "contactNumber", "vehicleRegistration", "vehicleLocation", "vehiclePostcode"] as const;
+    const required = lockout ? ["customerName", "contactNumber"] as const : ["customerName", "contactNumber", "vehicleRegistration", "vehicleLocation", "vehiclePostcode"] as const;
     for (const field of required) if (!String(input[field] ?? "").trim()) throw new Error("Complete all required booking details.");
     let referenceNumber=Number(String(input.quoteReference??"").replace(/\D/g,""));
     if(!lockout){
@@ -100,7 +102,9 @@ export async function POST(request: Request) {
     }
 
     const serviceType=input.serviceType==="akl"?"akl":"add_key";
-    const availability = await calculateBookingAvailability(lockout?"vehicle-lockout":recordId, lockout?"universal":keyType, String(input.vehiclePostcode), null, serviceType);
+    const coverage = lockout ? await checkLockoutCoverage(input.vehiclePlaceId) : null;
+    if (coverage?.covered === false) return Response.json({ error: OUTSIDE_LOCKOUT_AREA }, { status: 422 });
+    const availability = await calculateBookingAvailability(lockout?"vehicle-lockout":recordId, lockout?"universal":keyType, coverage?.location.postcode ?? String(input.vehiclePostcode), null, serviceType);
     if (!availability.bookable) throw new Error(lockout
       ? "Vehicle lockout booking is not available right now."
       : "This key is not available for online booking yet. Complete its stock supplier shipping, exact price and job time first.");
@@ -122,9 +126,7 @@ export async function POST(request: Request) {
       contactNumber: String(input.contactNumber).trim(),
       email: String(input.email ?? "").trim() || null,
       vehicleRegistration: String(input.vehicleRegistration).trim().toUpperCase() || "Not provided",
-      vehicleLocation: lockout
-        ? String(input.vehicleLocation ?? "").trim() || availability.postcode
-        : `${String(input.vehicleLocation).trim()} · ${availability.postcode}`,
+      vehicleLocation: coverage?.location.address ?? `${String(input.vehicleLocation).trim()} · ${availability.postcode}`,
       vehiclePostcode: availability.postcode,
       vehicleLabel: lockout?`${lockoutVehicle.make} ${lockoutVehicle.model} — ${lockoutVehicle.year}${lockoutVehicle.generation?` (${lockoutVehicle.generation})`:""}`:`${availability.record.make} ${availability.record.model} — ${availability.record.yearFrom}${availability.record.yearTo && availability.record.yearTo !== availability.record.yearFrom ? `–${availability.record.yearTo}` : ""}${availability.record.generation ? ` (${availability.record.generation})` : ""}`,
       keyRecordId: lockout?null:availability.record.id,
@@ -143,6 +145,7 @@ export async function POST(request: Request) {
     if(!lockout)await reserveStockForBooking(id, availability.record.id, keyType, availability.option.selectedStockItemId);
     return Response.json({ bookingId: id, bookingReference: bookingReference(id, referenceNumber), appointmentAt: chosenSlot.startsAt, paymentRequired: false }, { status: 201 });
   } catch (error) {
+    if (error instanceof LockoutCoverageError) return Response.json({ error: error.message }, { status: error.status });
     return Response.json({ error: error instanceof Error ? error.message : "Unable to create booking." }, { status: 400 });
   }
 }

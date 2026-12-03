@@ -2,7 +2,8 @@ import "server-only";
 
 type GoogleAddressDetails = {
   formattedAddress?: string;
-  addressComponents?: Array<{ longText?: string; types?: string[] }>;
+  types?: string[];
+  addressComponents?: Array<{ longText?: string; shortText?: string; types?: string[] }>;
 };
 
 export async function googleAddressDetails(apiKey: string, placeId: string, sessionToken?: string) {
@@ -11,15 +12,22 @@ export async function googleAddressDetails(apiKey: string, placeId: string, sess
   const response = await fetch(url, {
     headers: {
       "X-Goog-Api-Key": apiKey,
-      "X-Goog-FieldMask": "formattedAddress,addressComponents",
+      "X-Goog-FieldMask": "formattedAddress,addressComponents,types",
     },
     signal: AbortSignal.timeout(8_000),
   });
-  if (!response.ok) return null;
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error("Google address search is temporarily unavailable.");
 
   const result = (await response.json()) as GoogleAddressDetails;
-  const postcode = result.addressComponents?.find((component) =>
-    component.types?.includes("postal_code"),
-  )?.longText;
-  return { address: result.formattedAddress, postcode };
+  const component = (type: string) => result.addressComponents?.find((item) => item.types?.includes(type));
+  const specific = Boolean(component("street_number")) || Boolean(result.types?.some((type) =>
+    ["premise", "subpremise", "establishment", "point_of_interest", "parking"].includes(type),
+  ));
+  return {
+    address: result.formattedAddress,
+    postcode: component("postal_code")?.longText,
+    country: component("country")?.shortText,
+    specific,
+  };
 }

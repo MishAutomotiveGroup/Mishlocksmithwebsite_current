@@ -1,0 +1,25 @@
+export const SPECIFIC_LOCATION_REQUIRED = "Choose a full UK address with a door number or a specific place, such as a shop or car park.";
+export const OUTSIDE_LOCKOUT_AREA = "Sorry, your location is outside our service area.";
+export const LOCKOUT_COVERAGE_UNAVAILABLE = "We couldn’t check coverage right now. Call us to check your location.";
+
+export type LockoutQuoteLocation = { postcode: string; address: string; placeId: string };
+export type LockoutCoverageResult = { covered: true; location: LockoutQuoteLocation } | { covered: false };
+export type LockoutPlaceSelection = { placeId: string; sessionToken: string; description: string };
+
+export async function fetchLockoutCoverage({ placeId, sessionToken }: LockoutPlaceSelection): Promise<LockoutCoverageResult> {
+  let response: Response;
+  let result: LockoutCoverageResult | { error: string };
+  try {
+    response = await fetch("/api/lockout-coverage", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ placeId, sessionToken }),
+    });
+    result = await response.json();
+  } catch {
+    throw new Error(LOCKOUT_COVERAGE_UNAVAILABLE);
+  }
+  if ("error" in result) throw new Error(result.error);
+  if (!response.ok) throw new Error(LOCKOUT_COVERAGE_UNAVAILABLE);
+  return result;
+}
