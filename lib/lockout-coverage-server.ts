@@ -2,7 +2,7 @@ import "server-only";
 
 import { ensureDispatchSettings } from "@/lib/booking-availability-server";
 import { googleAddressDetails } from "@/lib/google-address-server";
-import { LOCKOUT_COVERAGE_UNAVAILABLE, SPECIFIC_LOCATION_REQUIRED, type LockoutCoverageResult } from "@/lib/lockout-coverage";
+import { isFullLockoutPostcode, LOCKOUT_COVERAGE_UNAVAILABLE, LOCKOUT_LOCATION_REQUIRED, SPECIFIC_LOCATION_REQUIRED, type LockoutCoverageResult } from "@/lib/lockout-coverage";
 import { normaliseUKPostcode } from "@/lib/travel-time-server";
 
 const COVERAGE_LIMIT_SECONDS = 50 * 60;
@@ -18,14 +18,31 @@ export async function checkLockoutCoverage(placeId: unknown, sessionToken?: stri
     throw new LockoutCoverageError(SPECIFIC_LOCATION_REQUIRED, 400);
   }
   const mapsKey = process.env.GOOGLE_MAPS_API_KEY;
-  const routesKey = process.env.GOOGLE_ROUTES_API_KEY || mapsKey;
-  if (!mapsKey || !routesKey) throw new LockoutCoverageError(LOCKOUT_COVERAGE_UNAVAILABLE, 503);
+  if (!mapsKey) throw new LockoutCoverageError(LOCKOUT_COVERAGE_UNAVAILABLE, 503);
 
   const details = await googleAddressDetails(mapsKey, placeId, sessionToken);
   if (!details?.specific || !details.address || !details.postcode || details.country !== "GB") {
     throw new LockoutCoverageError(SPECIFIC_LOCATION_REQUIRED, 422);
   }
 
+  if (!await isWithinLockoutCoverage({ placeId })) return { covered: false };
+  return {
+    covered: true,
+    location: { placeId, postcode: normaliseUKPostcode(details.postcode), address: details.address },
+  };
+}
+
+export async function checkLockoutPostcodeCoverage(value: unknown) {
+  if (typeof value !== "string" || !isFullLockoutPostcode(value)) {
+    throw new LockoutCoverageError(LOCKOUT_LOCATION_REQUIRED, 400);
+  }
+  const postcode = normaliseUKPostcode(value);
+  return await isWithinLockoutCoverage({ address: `${postcode}, UK` }) ? postcode : null;
+}
+
+async function isWithinLockoutCoverage(destination: { placeId: string } | { address: string }) {
+  const routesKey = process.env.GOOGLE_ROUTES_API_KEY || process.env.GOOGLE_MAPS_API_KEY;
+  if (!routesKey) throw new LockoutCoverageError(LOCKOUT_COVERAGE_UNAVAILABLE, 503);
   const { operatingBasePostcode } = await ensureDispatchSettings();
   const response = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
     method: "POST",
@@ -36,7 +53,7 @@ export async function checkLockoutCoverage(placeId: unknown, sessionToken?: stri
     },
     body: JSON.stringify({
       origin: { address: `${operatingBasePostcode}, UK` },
-      destination: { placeId },
+      destination,
       regionCode: "uk",
       travelMode: "DRIVE",
       routingPreference: "TRAFFIC_UNAWARE",
@@ -53,9 +70,5 @@ export async function checkLockoutCoverage(placeId: unknown, sessionToken?: stri
   if (!duration || !/^\d+(?:\.\d+)?s$/.test(duration)) {
     throw new LockoutCoverageError("We couldn’t find a driving route to that location. Choose another nearby address or place.", 422);
   }
-  if (Number(duration.slice(0, -1)) > COVERAGE_LIMIT_SECONDS) return { covered: false };
-  return {
-    covered: true,
-    location: { placeId, postcode: normaliseUKPostcode(details.postcode), address: details.address },
-  };
+  return Number(duration.slice(0, -1)) <= COVERAGE_LIMIT_SECONDS;
 }

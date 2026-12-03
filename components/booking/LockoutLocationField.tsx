@@ -1,23 +1,25 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { SPECIFIC_LOCATION_REQUIRED, type LockoutPlaceSelection } from "@/lib/lockout-coverage";
+import { isFullLockoutPostcode, LOCKOUT_LOCATION_REQUIRED, SPECIFIC_LOCATION_REQUIRED, type LockoutPlaceSelection } from "@/lib/lockout-coverage";
 
 const SPECIFIC_TYPES = new Set(["street_address", "premise", "subpremise", "establishment", "point_of_interest", "parking"]);
 type Suggestion = Pick<LockoutPlaceSelection, "placeId" | "description"> & { types: string[] };
 
-export default function LockoutLocationField({ value, busy, confirmed, onChange, onSelect }: {
+export default function LockoutLocationField({ value, busy, confirmed, onChange, onSelect, allowPostcode = false }: {
   value: string;
   busy: boolean;
   confirmed: boolean;
   onChange: (value: string) => void;
   onSelect: (place: LockoutPlaceSelection) => void;
+  allowPostcode?: boolean;
 }) {
   const id = useId();
   const token = useRef("");
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<{ query: string; suggestions: Suggestion[]; error?: string }>();
   const query = value.trim();
+  const postcodeReady = allowPostcode && isFullLockoutPostcode(query);
 
   useEffect(() => {
     if (!open || busy || confirmed || query.length < 3) return;
@@ -59,7 +61,9 @@ export default function LockoutLocationField({ value, busy, confirmed, onChange,
     <div className="relative" onBlur={(event) => {
       if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
     }}>
-      <label htmlFor={id} className="block text-sm font-bold text-[#171C22]">Vehicle address or specific location</label>
+      <label htmlFor={id} className="block text-sm font-bold text-[#171C22]">
+        {allowPostcode ? "Vehicle postcode or address" : "Vehicle address or specific location"}
+      </label>
       <input
         id={id}
         value={value}
@@ -73,14 +77,14 @@ export default function LockoutLocationField({ value, busy, confirmed, onChange,
         }}
         onKeyDown={(event) => {
           if (event.key === "Escape") setOpen(false);
-          if (event.key === "Enter") {
+          if (event.key === "Enter" && !postcodeReady) {
             event.preventDefault();
             const first = matches?.suggestions[0];
             if (first) select(first);
           }
         }}
         className="mt-2 h-11 w-full rounded-xl border border-slate-400 bg-white px-3 text-base text-[#171C22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1677FF]"
-        placeholder="Start typing a UK address or location"
+        placeholder={allowPostcode ? "Enter a UK postcode or address" : "Start typing a UK address or location"}
       />
       {matches?.suggestions.length ? (
         <div className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border bg-white p-1 shadow-lg">
@@ -92,8 +96,8 @@ export default function LockoutLocationField({ value, busy, confirmed, onChange,
           <p translate="no" className="px-3 py-1 text-xs text-[#5e5e5e]">Google Maps</p>
         </div>
       ) : null}
-      <p id={`${id}-hint`} className="mt-2 text-xs text-slate-600">{SPECIFIC_LOCATION_REQUIRED}</p>
-      {matches && !matches.suggestions.length && <p role="status" className="mt-1 text-sm text-slate-700">{matches.error ?? "No specific places found. Try adding a door number or the name of the place."}</p>}
+      <p id={`${id}-hint`} className="mt-2 text-xs text-slate-600">{allowPostcode ? LOCKOUT_LOCATION_REQUIRED : SPECIFIC_LOCATION_REQUIRED}</p>
+      {matches && !matches.suggestions.length && !postcodeReady && <p role="status" className="mt-1 text-sm text-slate-700">{matches.error ?? "No specific places found. Try adding a door number or the name of the place."}</p>}
     </div>
   );
 }

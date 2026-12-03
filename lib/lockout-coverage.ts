@@ -1,10 +1,15 @@
 export const SPECIFIC_LOCATION_REQUIRED = "Choose a full UK address with a door number or a specific place, such as a shop or car park.";
 export const OUTSIDE_LOCKOUT_AREA = "Sorry, your location is outside our service area.";
+export const LOCKOUT_LOCATION_REQUIRED = "Enter a full UK postcode or select a specific address or place.";
 export const LOCKOUT_COVERAGE_UNAVAILABLE = "We couldn’t check coverage right now. Call us to check your location.";
 
 export type LockoutQuoteLocation = { postcode: string; address: string; placeId: string };
 export type LockoutCoverageResult = { covered: true; location: LockoutQuoteLocation } | { covered: false };
 export type LockoutPlaceSelection = { placeId: string; sessionToken: string; description: string };
+
+export function isFullLockoutPostcode(value: string) {
+  return /^(?:GIR\s?0AA|[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2})$/i.test(value.trim());
+}
 
 export async function fetchLockoutCoverage({ placeId, sessionToken }: LockoutPlaceSelection): Promise<LockoutCoverageResult> {
   let response: Response;

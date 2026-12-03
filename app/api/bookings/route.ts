@@ -5,6 +5,7 @@ import type { BookableKeyType } from "@/lib/booking-options";
 import { requestIsSameOrigin } from "@/lib/admin-auth";
 import { OUTSIDE_LOCKOUT_AREA } from "@/lib/lockout-coverage";
 import { checkLockoutCoverage, LockoutCoverageError } from "@/lib/lockout-coverage-server";
+import { createLockoutReference } from "@/lib/lockout-quote-server";
 import { reserveStockForBooking, restoreCancelledBookingStock } from "@/lib/stock-server";
 import { eq, like } from "drizzle-orm";
 
@@ -16,18 +17,6 @@ function bookingReference(id: string, referenceNumber?: number | null) {
 
 function normaliseContact(value: string) {
   return value.replace(/\D/g, "").replace(/^44/, "0");
-}
-
-async function createLockoutReference(vehicle: { make: string; model: string; year: number; generation: string }) {
-  for(let attempt=0;attempt<5;attempt+=1){
-    const [quotes,bookingRows]=await Promise.all([getDb().select({referenceNumber:quoteSearches.referenceNumber}).from(quoteSearches),getDb().select({referenceNumber:bookings.referenceNumber}).from(bookings)]);
-    const used=new Set([...quotes,...bookingRows].flatMap((row)=>typeof row.referenceNumber==="number"?[row.referenceNumber]:[]));
-    const available=9000-used.size;if(available<=0)throw new Error("All booking reference numbers have been used.");
-    let target=crypto.getRandomValues(new Uint32Array(1))[0]%available;let referenceNumber=1000;
-    for(let number=1000;number<=9999;number+=1){if(used.has(number))continue;if(target===0){referenceNumber=number;break;}target-=1;}
-    try{await getDb().insert(quoteSearches).values({createdAt:new Date().toISOString(),make:vehicle.make,model:vehicle.model,year:vehicle.year,generation:vehicle.generation||null,serviceType:"vehicle_lockout",hasWorkingKey:false,resultStatus:"matched",sourcePage:"vehicle-lockout",referenceNumber});return referenceNumber;}catch(error){if(attempt===4)throw error;}
-  }
-  throw new Error("Unable to create a booking reference.");
 }
 
 function publicBooking(booking: typeof bookings.$inferSelect, record?: typeof keyRecords.$inferSelect) {

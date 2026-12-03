@@ -7,7 +7,8 @@
   display: none !important;
 }
 
-.calls-unavailable a.sticky-call-action[href^="tel:"] {
+.calls-unavailable a.sticky-call-action[href^="tel:"],
+.calls-unavailable a.lockout-quote-call-action[href^="tel:"] {
   display: flex !important;
 }
 

@@ -1,15 +1,13 @@
 "use client";
 
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
-import { CheckCircle2, Loader2, Search } from "lucide-react";
-import AvailabilitySlotPicker, {
-  type SharedAvailabilitySlot,
-} from "@/components/booking/AvailabilitySlotPicker";
+import { CheckCircle2, Loader2, MessageCircle, Phone, Search } from "lucide-react";
+import { siteContent } from "@/content/siteContent";
+import { trackCallClick, trackWhatsAppClick } from "@/lib/analytics";
 import SearchableSelect from "@/components/vehicle-search/SearchableSelect";
-import { rememberBooking } from "@/lib/customer-bookings";
 import LockoutLocationField from "@/components/booking/LockoutLocationField";
 import {
-  fetchLockoutCoverage, LOCKOUT_COVERAGE_UNAVAILABLE, OUTSIDE_LOCKOUT_AREA, SPECIFIC_LOCATION_REQUIRED,
+  fetchLockoutCoverage, isFullLockoutPostcode, LOCKOUT_COVERAGE_UNAVAILABLE, OUTSIDE_LOCKOUT_AREA,
   type LockoutPlaceSelection, type LockoutQuoteLocation,
 } from "@/lib/lockout-coverage";
 
@@ -27,24 +25,17 @@ type RegVehicle = {
   model: string;
   year: number | null;
 };
-type Availability = {
-  bookable?: boolean;
-  slots?: SharedAvailabilitySlot[];
-  unavailableSlots?: SharedAvailabilitySlot[];
-  travelMinutes?: number;
-  error?: string;
-};
+type Quote = { pricePence: number; reference: string; location: string };
 
-function money(pence: number) {
-  return `£${(pence / 100).toFixed(0)}`;
-}
-function mergeSlots(
-  available: SharedAvailabilitySlot[] = [],
-  unavailable: SharedAvailabilitySlot[] = [],
-) {
-  const map = new Map(unavailable.map((slot) => [slot.startsAt, slot]));
-  for (const slot of available) map.set(slot.startsAt, slot);
-  return [...map.values()].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+const quoteCardClass = "rounded-xl border border-blue-200 bg-blue-50 p-4";
+
+function LoadingResult({ label }: { label: string }) {
+  return (
+    <div role="status" className={quoteCardClass + " flex min-h-24 items-center justify-center"}>
+      <Loader2 className="h-5 w-5 text-[#1677FF] motion-safe:animate-spin" aria-hidden="true" />
+      <span className="sr-only">{label}</span>
+    </div>
+  );
 }
 
 export type VehicleLockoutQuoteHandle = { prefillLocation: (location: LockoutQuoteLocation) => void };
@@ -67,17 +58,11 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
   const [locationError, setLocationError] = useState("");
   const quoteSection = useRef<HTMLElement>(null);
   const locationRevision = useRef(0);
-  const [slots, setSlots] = useState<SharedAvailabilitySlot[]>([]);
-  const [slot, setSlot] = useState("");
-  const [quoted, setQuoted] = useState(false);
+  const quoteRevision = useRef(0);
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [situation, setSituation] = useState("");
   const [loading, setLoading] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [confirmed, setConfirmed] = useState<{
-    id: string;
-    reference: string;
-    label: string;
-  } | null>(null);
 
   useEffect(() => {
     fetch("/api/key-search-options", { cache: "no-store" })
@@ -93,9 +78,9 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
     () =>
       [
         ...new Set(
-          records
-            .filter((item) => item.make === make)
-            .map((item) => item.model),
+        records
+          .filter((item) => item.make === make)
+          .map((item) => item.model),
         ),
       ].sort(),
     [make, records],
@@ -108,45 +93,57 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
     [make, model, records],
   );
   const selectedRecord = records.find((item) => item.id === recordId) ?? null;
-  const selectedSlot = slots.find((item) => item.startsAt === slot);
-  const vehicleReady =
-    mode === "registration"
-      ? Boolean(vehicle && vehicleYear && vehicleConfirmed)
-      : Boolean(selectedRecord && vehicleYear);
+  const confirmedVehicle = mode === "registration" ? (vehicleConfirmed ? vehicle : null) : selectedRecord;
+  const year = Number(vehicleYear);
+  const vehicleReady = Boolean(confirmedVehicle) && Number.isInteger(year) &&
+    year >= (mode === "manual" ? selectedRecord?.yearFrom ?? 1950 : 1950) &&
+    year <= (mode === "manual" ? selectedRecord?.yearTo ?? 2100 : 2100);
+  const vehicleLabel = confirmedVehicle ? `${year} ${confirmedVehicle.make} ${confirmedVehicle.model}` : "";
+  const canQuote = vehicleReady && !locationLoading && Boolean(location || isFullLockoutPostcode(locationInput));
+  const formattedPrice = quote ? new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: "GBP",
+    minimumFractionDigits: quote.pricePence % 100 === 0 ? 0 : 2,
+  }).format(quote.pricePence / 100) : "";
+  const whatsappMessage = quote ? [
+    "Hi, I'd like to confirm my vehicle lockout booking.",
+    `Vehicle: ${vehicleLabel}${mode === "registration" && registration ? ` (${registration})` : ""}`,
+    `Situation: ${situation.trim() || "Vehicle lockout"}`,
+    `Location: ${quote.location}`,
+    `Quoted price: ${formattedPrice}`,
+    `Reference: ${quote.reference}`,
+  ].join("\n") : "";
 
   function resetQuote() {
-    setQuoted(false);
-    setSlots([]);
-    setSlot("");
-    setConfirmed(null);
+    quoteRevision.current += 1;
+    setQuote(null);
+    setLoading(false);
     setError("");
   }
 
   useImperativeHandle(ref, () => ({
     prefillLocation(location) {
-      if (!submitting && !confirmed) {
-        locationRevision.current += 1;
-        setLocationInput(location.address);
-        setLocation(location);
-        setLocationPrefilled(true);
-        setLocationLoading(false);
-        setLocationError("");
-        setLoading(false);
-        resetQuote();
-      }
+      locationRevision.current += 1;
+      setLocationInput(location.address);
+      setLocation(location);
+      setLocationPrefilled(true);
+      setLocationLoading(false);
+      setLocationError("");
+      resetQuote();
       quoteSection.current?.focus({ preventScroll: true });
       quoteSection.current?.scrollIntoView({ block: "start" });
     },
   }));
 
   async function lookupRegistration() {
+    if (regLoading) return;
     const value = registration.toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (value.length < 2) {
       setError("Enter a valid registration number.");
       return;
     }
     setRegLoading(true);
-    setError("");
+    setVehicle(null);
     setVehicleConfirmed(false);
     resetQuote();
     try {
@@ -178,7 +175,6 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
     setLocation(null);
     setLocationError("");
     setLocationLoading(false);
-    setLoading(false);
     resetQuote();
   }
 
@@ -202,116 +198,36 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
     }
   }
 
-  async function requestAvailability(postcode: string) {
-    const response = await fetch(
-      `/api/booking-availability?recordId=vehicle-lockout&keyType=universal&postcode=${encodeURIComponent(postcode)}`,
-      { cache: "no-store" },
-    );
-    const body = (await response.json()) as Availability;
-    if (!response.ok || !body.bookable)
-      throw new Error(
-        body.error ?? "No lockout appointments are currently available.",
-      );
-    return body;
-  }
-  async function getQuote() {
-    if (!vehicleReady || !location) {
-      setError(SPECIFIC_LOCATION_REQUIRED);
-      return;
-    }
-    const revision = locationRevision.current;
+  async function getQuote(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (loading || quote || !canQuote || !confirmedVehicle) return;
+
+    const revision = quoteRevision.current;
     setLoading(true);
     setError("");
     try {
-      const body = await requestAvailability(location.postcode);
-      if (revision !== locationRevision.current) return;
-      setSlots(mergeSlots(body.slots, body.unavailableSlots));
-      setQuoted(true);
-    } catch (cause) {
-      if (revision !== locationRevision.current) return;
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Unable to calculate your quote.",
-      );
-    } finally {
-      if (revision === locationRevision.current) setLoading(false);
-    }
-  }
-
-  async function book(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!selectedSlot || !location) return;
-    setSubmitting(true);
-    setError("");
-    const form = new FormData(event.currentTarget);
-    const chosenVehicle =
-      mode === "manual" && selectedRecord
-        ? {
-            make: selectedRecord.make,
-            model: selectedRecord.model,
-            year: Number(vehicleYear),
-            generation: selectedRecord.generation,
-          }
-        : {
-            make: vehicle!.make,
-            model: vehicle!.model,
-            year: Number(vehicleYear),
-            generation: "",
-          };
-    try {
-      const response = await fetch("/api/bookings", {
+      const response = await fetch("/api/lockout-quote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          bookingType: "lockout",
-          startsAt: slot,
-          vehicleMake: chosenVehicle.make,
-          vehicleModel: chosenVehicle.model,
-          vehicleYear: chosenVehicle.year,
-          vehicleGeneration: chosenVehicle.generation,
-          vehicleRegistration: registration,
-          vehiclePlaceId: location.placeId,
-          customerName: form.get("customerName"),
-          contactNumber: form.get("contactNumber"),
-          email: form.get("email"),
-          notes: form.get("notes"),
+          make: confirmedVehicle.make,
+          model: confirmedVehicle.model,
+          year,
+          generation: mode === "manual" ? selectedRecord?.generation : "",
+          placeId: location?.placeId,
+          postcode: location ? undefined : locationInput.trim(),
         }),
       });
-      const body = (await response.json()) as {
-        bookingId?: string;
-        bookingReference?: string;
-        appointmentAt?: string;
-        code?: string;
-        error?: string;
-      };
-      if (body.code === "SLOT_UNAVAILABLE") {
-        const refreshed = await requestAvailability(location.postcode);
-        setSlots(mergeSlots(refreshed.slots, refreshed.unavailableSlots));
-        setSlot("");
-        throw new Error(
-          "That time was just booked or blocked. The available appointments have been refreshed.",
-        );
-      }
-      if (!response.ok || !body.bookingId)
-        throw new Error(body.error ?? "Unable to create the booking.");
-      const reference =
-        body.bookingReference ?? body.bookingId.slice(0, 8).toUpperCase();
-      rememberBooking({ id: body.bookingId, reference });
-      setConfirmed({
-        id: body.bookingId,
-        reference,
-        label: selectedSlot.label,
-      });
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      const body = await response.json() as Quote | { error: string };
+      if ("error" in body) throw new Error(body.error);
+      if (!response.ok) throw new Error("Unable to calculate your quote.");
+      if (revision === quoteRevision.current) setQuote(body);
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Unable to book the appointment.",
-      );
+      if (revision === quoteRevision.current) {
+        setError(cause instanceof Error ? cause.message : "Unable to calculate your quote.");
+      }
     } finally {
-      setSubmitting(false);
+      if (revision === quoteRevision.current) setLoading(false);
     }
   }
 
@@ -327,318 +243,285 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
         <p className="mt-2 text-sm text-slate-600">
           Tell us which vehicle needs opening and where it is located.
         </p>
-        {confirmed ? (
-          <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center">
-            <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
-            <h3 className="mt-3 text-xl font-extrabold">Booking confirmed</h3>
-            <p className="mt-2">{confirmed.label}</p>
-            <p className="mt-2 text-sm text-slate-600">
-              Reference <strong>{confirmed.reference}</strong>. We’ll send your
-              confirmation and updates by WhatsApp.
-            </p>
-            <a
-              href={`/manage-booking?reference=${encodeURIComponent(confirmed.reference)}&bookingId=${encodeURIComponent(confirmed.id)}`}
-              className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-[#1677FF] px-5 font-bold text-white"
+        <form onSubmit={getQuote} className="mt-6 space-y-5">
+          <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1">
+            <button
+              type="button"
+              disabled={regLoading}
+              onClick={() => {
+                setMode("registration");
+                setVehicle(null);
+                setVehicleConfirmed(false);
+                resetQuote();
+              }}
+              className={`rounded-lg px-3 py-2.5 text-sm font-bold ${mode === "registration" ? "bg-white shadow" : "text-slate-500"}`}
             >
-              Manage booking
-            </a>
+              Use registration
+            </button>
+            <button
+              type="button"
+              disabled={regLoading}
+              onClick={() => {
+                setMode("manual");
+                setVehicle(null);
+                setVehicleConfirmed(false);
+                resetQuote();
+              }}
+              className={`rounded-lg px-3 py-2.5 text-sm font-bold ${mode === "manual" ? "bg-white shadow" : "text-slate-500"}`}
+            >
+              Select manually
+            </button>
           </div>
-        ) : (
-          <form onSubmit={book} className="mt-6 space-y-5">
-            <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("registration");
-                  setVehicle(null);
-                  setVehicleConfirmed(false);
-                  resetQuote();
-                }}
-                className={`rounded-lg px-3 py-2.5 text-sm font-bold ${mode === "registration" ? "bg-white shadow" : "text-slate-500"}`}
-              >
-                Use registration
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("manual");
-                  setVehicle(null);
-                  setVehicleConfirmed(false);
-                  resetQuote();
-                }}
-                className={`rounded-lg px-3 py-2.5 text-sm font-bold ${mode === "manual" ? "bg-white shadow" : "text-slate-500"}`}
-              >
-                Select manually
-              </button>
-            </div>
-            {mode === "registration" ? (
-              <div>
-                <label className="text-sm font-bold">
-                  Vehicle registration <span className="text-red-600">*</span>
-                  <div className="mt-2 flex gap-2">
-                    <input
-                      value={registration}
-                      onChange={(event) => {
-                        setRegistration(event.target.value.toUpperCase());
-                        setVehicle(null);
-                        setVehicleConfirmed(false);
-                        resetQuote();
-                      }}
-                      className="h-11 min-w-0 flex-1 rounded-xl border px-3 uppercase"
-                      placeholder="AB12 CDE"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => void lookupRegistration()}
-                      disabled={regLoading}
-                      className="inline-flex h-11 items-center gap-2 rounded-xl bg-slate-900 px-4 font-bold text-white"
-                    >
-                      {regLoading ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Search className="h-4 w-4" />
-                      )}
-                      Find
-                    </button>
-                  </div>
-                </label>
-                {vehicle ? (
-                  <div
-                    className={`mt-3 rounded-xl border p-4 ${vehicleConfirmed ? "border-emerald-200 bg-emerald-50" : "border-blue-200 bg-blue-50"}`}
-                  >
-                    <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                      Vehicle found
-                    </p>
-                    <p className="mt-1 text-xl font-extrabold">
-                      {vehicle.make} {vehicle.model}
-                    </p>
-                    <p className="mt-1 text-base font-bold text-slate-700">
-                      {vehicle.year ?? "Year unavailable"}
-                    </p>
-                    {vehicleConfirmed ? (
-                      <p className="mt-3 flex items-center gap-2 text-sm font-bold text-emerald-700">
-                        <CheckCircle2 className="h-5 w-5" />
-                        Vehicle confirmed
-                      </p>
-                    ) : vehicle.year ? (
-                      <div className="mt-4">
-                        <p className="text-sm font-bold">
-                          Is this the correct vehicle?
-                        </p>
-                        <div className="mt-2 grid grid-cols-2 gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setVehicleConfirmed(true);
-                              resetQuote();
-                            }}
-                            className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800"
-                          >
-                            Yes, correct
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMode("manual");
-                              setVehicle(null);
-                              setVehicleConfirmed(false);
-                              setVehicleYear("");
-                              resetQuote();
-                            }}
-                            className="rounded-lg bg-red-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-800"
-                          >
-                            No
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMode("manual");
-                          setVehicle(null);
-                          setVehicleYear("");
-                          resetQuote();
-                        }}
-                        className="mt-4 w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700"
-                      >
-                        Enter vehicle manually
-                      </button>
-                    )}
-                  </div>
-                ) : null}
-              </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <SearchableSelect
-                  variant="light"
-                  label="Make *"
-                  value={make}
-                  options={makes.map((value) => ({ value, label: value }))}
-                  placeholder="Select make"
-                  onChange={(value) => {
-                    setMake(value);
-                    setModel("");
-                    setRecordId("");
-                    setVehicleYear("");
-                    resetQuote();
-                  }}
-                />
-                <SearchableSelect
-                  variant="light"
-                  label="Model *"
-                  value={model}
-                  options={models.map((value) => ({ value, label: value }))}
-                  placeholder="Select model"
-                  disabled={!make}
-                  onChange={(value) => {
-                    setModel(value);
-                    setRecordId("");
-                    setVehicleYear("");
-                    resetQuote();
-                  }}
-                />
-                <div className="sm:col-span-2">
-                  <SearchableSelect
-                    variant="light"
-                    label="Year / generation *"
-                    value={recordId}
-                    options={generations.map((item) => ({
-                      value: item.id,
-                      label: `${item.yearFrom}${item.yearTo ? `–${item.yearTo}` : "–present"}${item.generation ? ` (${item.generation})` : ""}`,
-                    }))}
-                    placeholder="Select year / generation"
-                    disabled={!model}
-                    onChange={(value) => {
-                      setRecordId(value);
-                      const chosen = records.find((item) => item.id === value);
-                      setVehicleYear(chosen ? String(chosen.yearFrom) : "");
+          {mode === "registration" ? (
+            <div>
+              <label className="text-sm font-bold">
+                Vehicle registration <span className="text-red-600">*</span>
+                <div className="mt-2 flex gap-2">
+                  <input
+                    value={registration}
+                    disabled={regLoading}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter") return;
+                      event.preventDefault();
+                      void lookupRegistration();
+                    }}
+                    onChange={(event) => {
+                      setRegistration(event.target.value.toUpperCase());
+                      setVehicle(null);
+                      setVehicleConfirmed(false);
                       resetQuote();
                     }}
+                    className="h-11 min-w-0 flex-1 rounded-xl border px-3 uppercase"
+                    placeholder="AB12 CDE"
                   />
+                  <button
+                    type="button"
+                    onClick={() => void lookupRegistration()}
+                    disabled={regLoading}
+                    className="inline-flex h-11 items-center gap-2 rounded-xl bg-slate-900 px-4 font-bold text-white"
+                  >
+                    <Search className="h-4 w-4" aria-hidden="true" />
+                    Find
+                  </button>
                 </div>
-                {selectedRecord ? (
-                  <label className="sm:col-span-2 text-sm font-bold">
-                    Exact vehicle year <span className="text-red-600">*</span>
-                    <input
-                      type="number"
-                      min={selectedRecord.yearFrom}
-                      max={selectedRecord.yearTo ?? 2100}
-                      value={vehicleYear}
-                      onChange={(event) => {
-                        setVehicleYear(event.target.value);
+              </label>
+              {regLoading ? (
+                <div className="mt-3"><LoadingResult label="Looking up your vehicle" /></div>
+              ) : vehicle ? (
+                <div
+                  className={`mt-3 rounded-xl border p-4 ${vehicleConfirmed ? "border-emerald-200 bg-emerald-50" : "border-blue-200 bg-blue-50"}`}
+                >
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                    Vehicle found
+                  </p>
+                  <p className="mt-1 text-xl font-extrabold">
+                    {vehicle.make} {vehicle.model}
+                  </p>
+                  <p className="mt-1 text-base font-bold text-slate-700">
+                    {vehicle.year ?? "Year unavailable"}
+                  </p>
+                  {vehicleConfirmed ? (
+                    <p className="mt-3 flex items-center gap-2 text-sm font-bold text-emerald-700">
+                      <CheckCircle2 className="h-5 w-5" />
+                      Vehicle confirmed
+                    </p>
+                  ) : vehicle.year ? (
+                    <div className="mt-4">
+                      <p className="text-sm font-bold">
+                        Is this the correct vehicle?
+                      </p>
+                      <div className="mt-2 grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setVehicleConfirmed(true);
+                            resetQuote();
+                          }}
+                          className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800"
+                        >
+                          Yes, correct
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMode("manual");
+                            setVehicle(null);
+                            setVehicleConfirmed(false);
+                            setVehicleYear("");
+                            resetQuote();
+                          }}
+                          className="rounded-lg bg-red-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-800"
+                        >
+                          No
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode("manual");
+                        setVehicle(null);
+                        setVehicleYear("");
                         resetQuote();
                       }}
-                      className="mt-2 h-11 w-full rounded-xl border px-3 font-normal"
-                    />
-                  </label>
-                ) : null}
-              </div>
-            )}
-            {vehicleReady || locationPrefilled ? (
-              <section className="rounded-xl border bg-slate-50 p-4">
-                <LockoutLocationField value={locationInput} busy={locationLoading} confirmed={Boolean(location)} onChange={editLocation} onSelect={selectLocation} />
-                {locationLoading ? (
-                  <p role="status" className="mt-2 flex items-center gap-2 text-sm text-slate-600">
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    Checking coverage?
-                  </p>
-                ) : location ? (
-                  <p role="status" className="mt-2 text-xs font-bold text-emerald-700">Location confirmed</p>
-                ) : null}
-                {locationError && (
-                  <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-base font-bold text-red-800">{locationError}</p>
-                )}
-              </section>
-            ) : null}
-            {!quoted ? (
-              <button
-                type="button"
-                onClick={() => void getQuote()}
-                disabled={loading || !vehicleReady || !location}
-                className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[#1677FF] px-4 font-extrabold text-white disabled:opacity-40"
-              >
-                {loading ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  "Get lockout price and times"
-                )}
-              </button>
-            ) : (
-              <>
-                <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
-                  <p className="text-xs font-bold uppercase text-blue-700">
-                    Your lockout price
-                  </p>
-                  <p className="mt-1 text-3xl font-black text-[#1677FF]">
-                    {selectedSlot?.pricePence
-                      ? money(selectedSlot.pricePence)
-                      : "Select a time"}
-                  </p>
-                </div>
-                <AvailabilitySlotPicker
-                  slots={slots}
-                  value={slot}
-                  onChange={setSlot}
-                />
-                {slot ? (
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <RequiredInput name="customerName" label="Full name" />
-                    <RequiredInput
-                      name="contactNumber"
-                      label="Contact number"
-                    />
-                    <label className="text-sm font-bold">
-                      Email (optional)
-                      <input
-                        name="email"
-                        type="email"
-                        className="mt-2 h-11 w-full rounded-xl border px-3 font-normal"
-                      />
-                    </label>
-                    <label className="sm:col-span-2 text-sm font-bold">
-                      Anything else? (optional)
-                      <textarea
-                        name="notes"
-                        rows={3}
-                        className="mt-2 w-full rounded-xl border px-3 py-2 font-normal"
-                      />
-                    </label>
-                  </div>
-                ) : null}
-                <button
-                  disabled={submitting || !slot}
-                  className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[#1677FF] px-4 font-extrabold text-white disabled:opacity-40"
-                >
-                  {submitting ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : (
-                    `Confirm booking${selectedSlot?.pricePence ? ` · ${money(selectedSlot.pricePence)}` : ""}`
+                      className="mt-4 w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700"
+                    >
+                      Enter vehicle manually
+                    </button>
                   )}
-                </button>
-              </>
-            )}
-            {error ? (
-              <p role="alert" className={`rounded-lg bg-red-50 p-3 font-semibold text-red-700 ${error === OUTSIDE_LOCKOUT_AREA ? "text-base" : "text-sm"}`}>
-                {error}
-              </p>
-            ) : null}
-          </form>
-        )}
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <SearchableSelect
+                variant="light"
+                label="Make *"
+                value={make}
+                options={makes.map((value) => ({ value, label: value }))}
+                placeholder="Select make"
+                onChange={(value) => {
+                  setMake(value);
+                  setModel("");
+                  setRecordId("");
+                  setVehicleYear("");
+                  resetQuote();
+                }}
+              />
+              <SearchableSelect
+                variant="light"
+                label="Model *"
+                value={model}
+                options={models.map((value) => ({ value, label: value }))}
+                placeholder="Select model"
+                disabled={!make}
+                onChange={(value) => {
+                  setModel(value);
+                  setRecordId("");
+                  setVehicleYear("");
+                  resetQuote();
+                }}
+              />
+              <div className="sm:col-span-2">
+                <SearchableSelect
+                  variant="light"
+                  label="Year / generation *"
+                  value={recordId}
+                  options={generations.map((item) => ({
+                    value: item.id,
+                    label: `${item.yearFrom}${item.yearTo ? `–${item.yearTo}` : "–present"}${item.generation ? ` (${item.generation})` : ""}`,
+                  }))}
+                  placeholder="Select year / generation"
+                  disabled={!model}
+                  onChange={(value) => {
+                    setRecordId(value);
+                    const chosen = records.find((item) => item.id === value);
+                    setVehicleYear(chosen ? String(chosen.yearFrom) : "");
+                    resetQuote();
+                  }}
+                />
+              </div>
+              {selectedRecord ? (
+                <label className="sm:col-span-2 text-sm font-bold">
+                  Exact vehicle year <span className="text-red-600">*</span>
+                  <input
+                    type="number"
+                    min={selectedRecord.yearFrom}
+                    max={selectedRecord.yearTo ?? 2100}
+                    value={vehicleYear}
+                    onChange={(event) => {
+                      setVehicleYear(event.target.value);
+                      resetQuote();
+                    }}
+                    className="mt-2 h-11 w-full rounded-xl border px-3 font-normal"
+                  />
+                </label>
+              ) : null}
+            </div>
+          )}
+          {vehicleReady || locationPrefilled ? (
+            <section className="rounded-xl border bg-slate-50 p-4">
+              <LockoutLocationField value={locationInput} busy={locationLoading} confirmed={Boolean(location)} onChange={editLocation} onSelect={selectLocation} allowPostcode />
+              {locationLoading ? (
+                <p role="status" className="mt-2 flex items-center gap-2 text-sm text-slate-600">
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Checking coverage…
+                </p>
+              ) : location ? (
+                <p role="status" className="mt-2 text-xs font-bold text-emerald-700">Location confirmed</p>
+              ) : null}
+              {locationError && (
+                <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-base font-bold text-red-800">{locationError}</p>
+              )}
+            </section>
+          ) : null}
+          {vehicleReady ? (
+            <label className="block text-sm font-bold">
+              What happened? (optional)
+              <textarea
+                value={situation}
+                onChange={(event) => setSituation(event.target.value)}
+                maxLength={300}
+                rows={2}
+                className="mt-2 w-full rounded-xl border px-3 py-2 font-normal"
+              />
+            </label>
+          ) : null}
+          {!quote ? (
+            <button
+              type="submit"
+              disabled={!canQuote || loading}
+              className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[#1677FF] px-4 font-extrabold text-white disabled:opacity-40"
+            >
+              Calculate quote
+            </button>
+          ) : null}
+          {loading ? (
+            <LoadingResult label="Calculating your quote" />
+          ) : quote ? (
+            <div className={quoteCardClass + " space-y-4"}>
+              <div role="status">
+                <h3 className="text-sm font-bold text-blue-700">All inclusive price</h3>
+                <p className="text-3xl font-black text-[#1677FF]">{formattedPrice}</p>
+                <p className="mt-2 text-sm">Vehicle lockout of a {vehicleLabel}</p>
+                <p className="text-sm"><strong>Call out charge:</strong> Included</p>
+                <p className="mt-1 text-xs text-slate-600">Price for the earliest available appointment.</p>
+              </div>
+              <div className="space-y-2 border-t border-blue-200 pt-4">
+                <p className="text-sm font-semibold">Please call to confirm your booking. Have your reference number ready.</p>
+                <a
+                  href={`tel:${siteContent.business.phoneE164}`}
+                  onClick={() => trackCallClick("lockout-quote")}
+                  className="lockout-quote-call-action flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1677FF] px-4 font-bold text-white hover:bg-[#0D63DA]"
+                >
+                  <Phone size={17} aria-hidden="true" /> Call to confirm
+                </a>
+                <p className="text-center text-sm">Reference number <strong className="ml-1 text-lg">{quote.reference}</strong></p>
+              </div>
+              {siteContent.business.whatsappEnabled ? (
+                <div className="space-y-2 border-t border-blue-200 pt-4">
+                  <p className="text-sm font-semibold">Prefer to message us?</p>
+                  <a
+                    href={`https://wa.me/${siteContent.business.whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackWhatsAppClick("lockout-quote")}
+                    className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#25D366] px-4 font-bold text-[#171C22] hover:bg-[#20BD5A]"
+                  >
+                    <MessageCircle size={17} aria-hidden="true" /> Message us on WhatsApp
+                  </a>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {error ? (
+            <p role="alert" className={`rounded-lg bg-red-50 p-3 font-semibold text-red-700 ${error === OUTSIDE_LOCKOUT_AREA ? "text-base" : "text-sm"}`}>
+              {error}
+            </p>
+          ) : null}
+        </form>
       </div>
     </section>
-  );
-}
-
-function RequiredInput({ name, label }: { name: string; label: string }) {
-  return (
-    <label className="text-sm font-bold">
-      {label} <span className="text-red-600">*</span>
-      <input
-        required
-        name={name}
-        className="mt-2 h-11 w-full rounded-xl border px-3 font-normal"
-      />
-    </label>
   );
 }
