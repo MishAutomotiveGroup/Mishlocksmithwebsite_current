@@ -131,7 +131,10 @@ export default function VehicleLockoutPage() {
             </div>
             </div>
 
-            <VehicleLockoutQuote />
+            <div className="relative isolate mb-4">
+              <div aria-hidden="true" className="absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 bg-[#F4F6F8]" />
+              <VehicleLockoutQuote />
+            </div>
 
             {/* Primary CTA */}
             <a
@@ -142,7 +145,7 @@ export default function VehicleLockoutPage() {
             >
               <span className="flex items-center gap-2.5">
                 <Phone size={22} />
-                Call for Immediate Assistance
+                Call Now
               </span>
               {hasPhone && (
                 <span className="text-[#171C22]/60 font-normal text-sm mt-0.5">{siteContent.business.phone}</span>
