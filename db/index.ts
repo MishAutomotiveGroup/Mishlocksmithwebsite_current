@@ -2,6 +2,7 @@ import "server-only";
 import { Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "./schema";
+import { supabaseCa } from "./supabase-ca";
 
 const globalDb = globalThis as typeof globalThis & { mishPool?: Pool };
 export function getDb() {
@@ -15,7 +16,7 @@ export function getDb() {
       user: decodeURIComponent(url.username),
       password: decodeURIComponent(url.password),
       database: url.pathname.slice(1),
-      ssl: { rejectUnauthorized: true },
+      ssl: { ca: supabaseCa, rejectUnauthorized: true },
       max: 3,
       idleTimeoutMillis: 20_000,
       connectionTimeoutMillis: 10_000,
