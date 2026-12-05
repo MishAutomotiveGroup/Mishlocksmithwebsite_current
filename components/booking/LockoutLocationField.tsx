@@ -5,6 +5,7 @@ import { isFullLockoutPostcode, LOCKOUT_LOCATION_REQUIRED, SPECIFIC_LOCATION_REQ
 
 const SPECIFIC_TYPES = new Set(["street_address", "premise", "subpremise", "establishment", "point_of_interest", "parking"]);
 type Suggestion = Pick<LockoutPlaceSelection, "placeId" | "description"> & { types: string[] };
+type LocationMatch = Suggestion & { postcode?: string };
 
 export default function LockoutLocationField({ value, busy, confirmed, onChange, onSelect, allowPostcode = false }: {
   value: string;
@@ -17,7 +18,7 @@ export default function LockoutLocationField({ value, busy, confirmed, onChange,
   const id = useId();
   const token = useRef("");
   const [open, setOpen] = useState(false);
-  const [results, setResults] = useState<{ query: string; suggestions: Suggestion[]; error?: string }>();
+  const [results, setResults] = useState<{ query: string; suggestions: LocationMatch[]; error?: string }>();
   const query = value.trim();
   const postcodeReady = allowPostcode && isFullLockoutPostcode(query);
 
@@ -36,7 +37,14 @@ export default function LockoutLocationField({ value, busy, confirmed, onChange,
         if (!response.ok) throw new Error("Address search failed.");
         const body = await response.json() as { suggestions?: Suggestion[] };
         if (!controller.signal.aborted) {
-          setResults({ query, suggestions: (body.suggestions ?? []).filter((item) => item.types.some((type) => SPECIFIC_TYPES.has(type))) });
+          const suggestions = (body.suggestions ?? []).flatMap<LocationMatch>((item) => {
+            if (item.types.some((type) => SPECIFIC_TYPES.has(type))) return [item];
+            if (!allowPostcode || !item.types.includes("postal_code")) return [];
+
+            const postcode = item.description.match(/\b(GIR\s?0AA|[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2})(?:,\s*(?:UK|United Kingdom))?$/i)?.[1];
+            return postcode ? [{ ...item, postcode }] : [];
+          });
+          setResults({ query, suggestions });
         }
       } catch {
         if (!controller.signal.aborted) setResults({ query, suggestions: [], error: "Address search is unavailable. Call us to check your location." });
@@ -46,14 +54,18 @@ export default function LockoutLocationField({ value, busy, confirmed, onChange,
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [open, busy, confirmed, query]);
+  }, [allowPostcode, open, busy, confirmed, query]);
 
   const matches = open && !confirmed && !busy && query.length >= 3 && results?.query === query ? results : undefined;
-  function select(suggestion: Suggestion) {
+  function select(suggestion: LocationMatch) {
     setOpen(false);
     setResults(undefined);
     const sessionToken = token.current;
     token.current = "";
+    if (suggestion.postcode) {
+      onChange(suggestion.postcode);
+      return;
+    }
     onSelect({ ...suggestion, sessionToken });
   }
 
@@ -97,7 +109,7 @@ export default function LockoutLocationField({ value, busy, confirmed, onChange,
         </div>
       ) : null}
       <p id={`${id}-hint`} className="mt-2 text-xs text-slate-600">{allowPostcode ? LOCKOUT_LOCATION_REQUIRED : SPECIFIC_LOCATION_REQUIRED}</p>
-      {matches && !matches.suggestions.length && !postcodeReady && <p role="status" className="mt-1 text-sm text-slate-700">{matches.error ?? "No specific places found. Try adding a door number or the name of the place."}</p>}
+      {matches && !matches.suggestions.length && !postcodeReady && <p role="status" className="mt-1 text-sm text-slate-700">{matches.error ?? (allowPostcode ? "No matches found. Try a full postcode, numbered address or place name." : "No specific places found. Try adding a door number or the name of the place.")}</p>}
     </div>
   );
 }
