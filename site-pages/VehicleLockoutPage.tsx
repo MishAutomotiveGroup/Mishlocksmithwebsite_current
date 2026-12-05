@@ -82,7 +82,7 @@ export default function VehicleLockoutPage() {
       <section className="relative overflow-hidden bg-[#171C22] text-white" data-testid="section-hero">
 
         <div
-          className="absolute top-0 right-0 w-[70%] h-[400px] md:bottom-0 md:h-full md:w-[60%] pointer-events-none"
+          className="pointer-events-none absolute top-0 right-0 h-[400px] w-[64%] min-[360px]:w-[70%] md:w-[60%] md:max-w-[900px]"
           aria-hidden="true"
           style={{
             WebkitMaskImage: 'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.6) 25%, black 55%)',
@@ -90,7 +90,7 @@ export default function VehicleLockoutPage() {
             background: 'black',
           }}
         >
-          <img src="/images/technician-hero.png" alt="" className="w-full h-full object-cover object-[center_18%] md:object-[center_24%]" loading="eager" fetchPriority="high" decoding="sync" />
+          <img src="/images/technician-hero.png" alt="" className="w-full h-full object-cover object-[center_18%] md:object-[center_34%]" loading="eager" fetchPriority="high" decoding="sync" />
         </div>
         <div className="block md:hidden absolute top-0 inset-x-0 h-[400px] pointer-events-none" aria-hidden="true" style={{ background: 'linear-gradient(to right, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.35) 45%, transparent 70%)' }} />
         <div className="hidden md:block absolute inset-0 pointer-events-none" aria-hidden="true" style={{ background: "linear-gradient(to right, #171C22 30%, rgba(23,28,34,0.8) 50%, rgba(23,28,34,0.5) 62%, transparent 80%)" }} />
@@ -100,30 +100,29 @@ export default function VehicleLockoutPage() {
           <div className="pb-4 md:max-w-[55%]">
             <div className="flex min-h-[400px] flex-col pt-7 md:pt-10">
 
-            <div className="mb-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 text-4xl leading-tight min-[400px]:gap-x-4 sm:gap-x-5 sm:text-5xl">
-              <h1 className="col-span-2 col-start-1 row-span-2 row-start-1 grid grid-cols-subgrid grid-rows-subgrid items-center font-bold text-white">
-                <span className="col-span-2">Locked Out of Your </span>
-                <span>Car?</span>
-              </h1>
-              <Link
-                href="/spare-car-key"
-                className="group col-start-2 row-start-2 block w-fit rounded-sm py-1.5 text-xs leading-snug text-[#b6bec8] text-shadow-sm text-shadow-black transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 sm:text-sm"
-              >
-                <span className="block font-medium">Looking for a spare car key instead?</span>{" "}
-                <span className="block text-pretty underline-offset-2 group-hover:underline group-focus-visible:underline">
-                  Click here to visit our spare car key{" "}
-                  <span className="whitespace-nowrap">
-                    page <ArrowRight aria-hidden="true" className="inline size-[0.85em] align-[-0.08em]" />
-                  </span>
+            <h1 className="mb-1 text-4xl font-bold leading-tight text-white sm:text-5xl">
+              Locked Out of Your Car?
+            </h1>
+
+            <Link
+              href="/spare-car-key"
+              className="group mb-2 w-fit max-w-[54%] rounded-sm py-1 text-xs leading-snug text-[#b6bec8] text-shadow-sm text-shadow-black transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 sm:text-sm md:max-w-full"
+            >
+              <span className="block text-pretty font-medium">Looking for a spare car key instead?</span>{" "}
+              <span className="block text-pretty underline-offset-2 group-hover:underline group-focus-visible:underline">
+                Click here to visit our spare car key{" "}
+                <span className="whitespace-nowrap">
+                  page <ArrowRight aria-hidden="true" className="inline size-[0.85em] align-[-0.08em]" />
                 </span>
-              </Link>
-            </div>
+              </span>
+            </Link>
 
-            <div className="max-w-[60%] md:max-w-none">
-              <p className="text-[#1677FF] font-semibold text-sm mb-1 leading-snug">
-                We can unlock your vehicle with no damage.
-              </p>
+            <p className="mb-1 w-fit text-xs leading-snug font-semibold text-[#1677FF] min-[400px]:text-sm">
+              We can unlock your vehicle{" "}<br />
+              with no damage.
+            </p>
 
+            <div className="max-w-[54%] md:max-w-none">
               <p className="text-white/60 text-xs md:text-sm leading-relaxed mb-3">
                 Fast, professional vehicle entry across Surrey.
               </p>
