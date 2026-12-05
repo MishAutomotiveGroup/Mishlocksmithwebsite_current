@@ -29,6 +29,7 @@ type Quote = { pricePence: number; reference: string; location: string };
 
 const quoteCardClass = "rounded-xl border border-blue-200 bg-blue-50 p-4";
 const registrationFallbackMessage = "Sorry, the registration search isn't working at the moment, please fill in your car details manually.";
+const keySituations = ["Locked inside", "Lost"] as const;
 
 function LoadingResult({ label }: { label: string }) {
   return (
@@ -53,6 +54,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
   const [vehicle, setVehicle] = useState<RegVehicle | null>(null);
   const [vehicleYear, setVehicleYear] = useState("");
   const [vehicleConfirmed, setVehicleConfirmed] = useState(false);
+  const [keySituation, setKeySituation] = useState<(typeof keySituations)[number] | null>(null);
   const [locationInput, setLocationInput] = useState("");
   const [location, setLocation] = useState<LockoutQuoteLocation | null>(null);
   const [locationPrefilled, setLocationPrefilled] = useState(false);
@@ -101,7 +103,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
     year >= (mode === "manual" ? selectedRecord?.yearFrom ?? 1950 : 1950) &&
     year <= (mode === "manual" ? selectedRecord?.yearTo ?? 2100 : 2100);
   const vehicleLabel = confirmedVehicle ? `${year} ${confirmedVehicle.make} ${confirmedVehicle.model}` : "";
-  const canQuote = vehicleReady && !locationLoading && Boolean(location || isFullLockoutPostcode(locationInput));
+  const canQuote = Boolean(keySituation) && vehicleReady && !locationLoading && Boolean(location || isFullLockoutPostcode(locationInput));
   const formattedPrice = quote ? new Intl.NumberFormat("en-GB", {
     style: "currency",
     currency: "GBP",
@@ -110,7 +112,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
   const whatsappMessage = quote ? [
     "Hi, I'd like to confirm my vehicle lockout booking.",
     `Vehicle: ${vehicleLabel}${mode === "registration" && registration ? ` (${registration})` : ""}`,
-    `Situation: ${situation.trim() || "Vehicle lockout"}`,
+    `Situation: ${[keySituation, situation.trim()].filter(Boolean).join(" – ")}`,
     `Location: ${quote.location}`,
     `Quoted price: ${formattedPrice}`,
     `Reference: ${quote.reference}`,
@@ -249,6 +251,27 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
           Tell us which vehicle needs opening and where it is located.
         </p>
         <form onSubmit={getQuote} className="mt-6 space-y-5">
+          <fieldset>
+            <legend className="text-sm font-bold">Are the keys locked inside the vehicle or lost?</legend>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {keySituations.map((option) => (
+                <label key={option} className="cursor-pointer">
+                  <input
+                    type="radio"
+                    name="key-situation"
+                    value={option}
+                    checked={keySituation === option}
+                    onChange={() => setKeySituation(option)}
+                    required
+                    className="peer sr-only"
+                  />
+                  <span className="flex min-h-11 items-center justify-center rounded-xl border border-slate-300 px-3 py-2 text-center text-sm font-bold hover:bg-slate-50 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-800 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-600">
+                    {option}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1">
             <button
               type="button"
@@ -440,7 +463,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
               ) : null}
             </div>
           )}
-          {vehicleReady || locationPrefilled ? (
+          {keySituation && (vehicleReady || locationPrefilled) ? (
             <section className="rounded-xl border bg-slate-50 p-4">
               <LockoutLocationField value={locationInput} busy={locationLoading} confirmed={Boolean(location)} onChange={editLocation} onSelect={selectLocation} allowPostcode />
               {locationLoading ? (
