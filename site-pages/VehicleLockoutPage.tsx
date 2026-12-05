@@ -100,17 +100,17 @@ export default function VehicleLockoutPage() {
           <div className="pb-4 md:max-w-[55%]">
             <div className="flex min-h-[400px] flex-col pt-7 md:pt-10">
 
-            <div className="mb-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 text-4xl leading-tight sm:text-5xl">
+            <div className="mb-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 text-4xl leading-tight min-[400px]:gap-x-4 sm:gap-x-5 sm:text-5xl">
               <h1 className="col-span-2 col-start-1 row-span-2 row-start-1 grid grid-cols-subgrid grid-rows-subgrid items-center font-bold text-white">
                 <span className="col-span-2">Locked Out of Your </span>
                 <span>Car?</span>
               </h1>
               <Link
                 href="/spare-car-key"
-                className="col-start-2 row-start-2 w-fit rounded-sm text-[0.5em] leading-[1.1] font-semibold text-white text-shadow-sm text-shadow-black hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
+                className="group col-start-2 row-start-2 block w-fit rounded-sm py-1.5 text-xs leading-snug text-[#b6bec8] text-shadow-sm text-shadow-black transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 sm:text-sm"
               >
-                Looking for a spare car key instead?{" "}
-                <span className="underline underline-offset-2">
+                <span className="block font-medium">Looking for a spare car key instead?</span>{" "}
+                <span className="block text-pretty underline-offset-2 group-hover:underline group-focus-visible:underline">
                   Click here to visit our spare car key{" "}
                   <span className="whitespace-nowrap">
                     page <ArrowRight aria-hidden="true" className="inline size-[0.85em] align-[-0.08em]" />
