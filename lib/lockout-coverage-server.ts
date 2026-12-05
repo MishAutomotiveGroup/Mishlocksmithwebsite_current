@@ -3,9 +3,7 @@ import "server-only";
 import { ensureDispatchSettings } from "@/lib/booking-availability-server";
 import { googleAddressDetails } from "@/lib/google-address-server";
 import { isFullLockoutPostcode, LOCKOUT_COVERAGE_UNAVAILABLE, LOCKOUT_LOCATION_REQUIRED, SPECIFIC_LOCATION_REQUIRED, type LockoutCoverageResult } from "@/lib/lockout-coverage";
-import { normaliseUKPostcode, travelMinutesBetweenPostcodes } from "@/lib/travel-time-server";
-
-const COVERAGE_LIMIT_MINUTES = 50;
+import { normaliseUKPostcode, travelSecondsBetweenPostcodes } from "@/lib/travel-time-server";
 
 export class LockoutCoverageError extends Error {
   constructor(message: string, readonly status: number) {
@@ -38,15 +36,19 @@ export async function checkLockoutPostcodeCoverage(value: unknown) {
     throw new LockoutCoverageError(LOCKOUT_LOCATION_REQUIRED, 400);
   }
   const postcode = normaliseUKPostcode(value);
-  const { operatingBasePostcode } = await ensureDispatchSettings();
-  const travelMinutes = await travelMinutesBetweenPostcodes(operatingBasePostcode, postcode);
-  return travelMinutes <= COVERAGE_LIMIT_MINUTES ? postcode : null;
+  return await isWithinLockoutCoverage(null, postcode) ? postcode : null;
 }
 
-async function isWithinLockoutCoverage(placeId: string, postcode: string) {
+async function isWithinLockoutCoverage(placeId: string | null, postcode: string) {
+  const { operatingBasePostcode, lockoutCoverageMinutes } = await ensureDispatchSettings();
+  const duration = await lockoutDriveSeconds(operatingBasePostcode, placeId, postcode);
+  return duration <= lockoutCoverageMinutes * 60;
+}
+
+async function lockoutDriveSeconds(operatingBasePostcode: string, placeId: string | null, postcode: string) {
   const routesKey = process.env.GOOGLE_ROUTES_API_KEY || process.env.GOOGLE_MAPS_API_KEY;
-  if (!routesKey) throw new LockoutCoverageError(LOCKOUT_COVERAGE_UNAVAILABLE, 503);
-  const { operatingBasePostcode } = await ensureDispatchSettings();
+  if (!routesKey) return fallbackDriveSeconds(operatingBasePostcode, postcode);
+
   const response = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
     method: "POST",
     headers: {
@@ -56,27 +58,39 @@ async function isWithinLockoutCoverage(placeId: string, postcode: string) {
     },
     body: JSON.stringify({
       origin: { address: `${operatingBasePostcode}, UK` },
-      destination: { placeId },
+      destination: placeId ? { placeId } : { address: `${postcode}, UK` },
       regionCode: "uk",
       travelMode: "DRIVE",
       routingPreference: "TRAFFIC_UNAWARE",
     }),
     signal: AbortSignal.timeout(8_000),
+  }).catch((cause: unknown) => {
+    console.warn("Google Routes coverage request could not connect", cause instanceof Error ? cause.name : "Unknown error");
+    throw new LockoutCoverageError(LOCKOUT_COVERAGE_UNAVAILABLE, 502);
   });
   if (response.status === 401 || response.status === 403) {
     console.warn("Google Routes access denied; checking coverage using the confirmed address postcode", response.status);
-    const travelMinutes = await travelMinutesBetweenPostcodes(operatingBasePostcode, postcode);
-    return travelMinutes <= COVERAGE_LIMIT_MINUTES;
+    return fallbackDriveSeconds(operatingBasePostcode, postcode);
   }
   if (!response.ok && response.status !== 404) {
     console.warn("Google Routes coverage request failed", response.status);
     throw new LockoutCoverageError(LOCKOUT_COVERAGE_UNAVAILABLE, 502);
   }
 
-  const route = (await response.json()) as { routes?: Array<{ duration?: string }> };
+  const route = (await response.json().catch(() => null)) as { routes?: Array<{ duration?: string }> } | null;
+  if (!route) throw new LockoutCoverageError(LOCKOUT_COVERAGE_UNAVAILABLE, 502);
   const duration = route.routes?.[0]?.duration;
   if (!duration || !/^\d+(?:\.\d+)?s$/.test(duration)) {
     throw new LockoutCoverageError("We couldn’t find a driving route to that location. Choose another nearby address or place.", 422);
   }
-  return Number(duration.slice(0, -1)) <= COVERAGE_LIMIT_MINUTES * 60;
+  return Number(duration.slice(0, -1));
+}
+
+async function fallbackDriveSeconds(operatingBasePostcode: string, postcode: string) {
+  try {
+    return await travelSecondsBetweenPostcodes(operatingBasePostcode, postcode);
+  } catch (cause) {
+    console.warn("Postcode coverage route failed", cause instanceof Error ? cause.message : "Unknown error");
+    throw new LockoutCoverageError(LOCKOUT_COVERAGE_UNAVAILABLE, 502);
+  }
 }

@@ -40,11 +40,13 @@ this key server-side; do not expose it as a `NEXT_PUBLIC_` variable. Customers
 can search by postcode, street or place name. A lockout quote requires a numbered
 address or a specific place selected from Google Places.
 
-The lockout coverage checker uses Google Routes API for driving times from the
-operating base configured in Dispatch Availability. Enable Routes API on the
+Set the dispatch postcode and maximum lockout drive time in Admin →
+Dispatch & Availability → Routing settings. The default limit is 50 minutes.
+The coverage checker requests typical driving time from Google Routes API
+using average time-independent traffic conditions. Enable Routes API on the
 server key or set a separate `GOOGLE_ROUTES_API_KEY` in each deployment. If
-Google denies Routes access, the checker uses the confirmed address's postcode
-with the existing postcode travel-time service.
+Google denies Routes access, the existing postcode travel-time service checks
+the same configured limit.
 
 ## Spare-key guide prices
 

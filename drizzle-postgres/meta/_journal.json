@@ -15,6 +15,20 @@
       "when": 1796497895606,
       "tag": "0001_spare_key_guide_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796513627214,
+      "tag": "0002_lockout_coverage_minutes",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796513983109,
+      "tag": "0003_repair_dispatch_and_quote_booleans",
+      "breakpoints": true
     }
   ]
 }

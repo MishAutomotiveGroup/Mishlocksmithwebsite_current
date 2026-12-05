@@ -23,7 +23,7 @@ export async function postcodeCoordinates(postcode: string): Promise<Coordinates
   return { latitude, longitude };
 }
 
-export async function travelMinutesBetweenPostcodes(originPostcode:string,destinationPostcode: string) {
+export async function travelSecondsBetweenPostcodes(originPostcode: string, destinationPostcode: string) {
   const normalisedOrigin = normaliseUKPostcode(originPostcode);
   const normalisedDestination = normaliseUKPostcode(destinationPostcode);
   if (normalisedOrigin === normalisedDestination) return 0;
@@ -39,7 +39,15 @@ export async function travelMinutesBetweenPostcodes(originPostcode:string,destin
   if (!response.ok) throw new Error("Travel-time checking is temporarily unavailable.");
   const body = await response.json() as { code?: string; routes?: Array<{ duration?: number }> };
   const seconds = body.routes?.[0]?.duration;
-  if (body.code !== "Ok" || typeof seconds !== "number") throw new Error("We could not calculate the drive to that postcode.");
+  if (body.code !== "Ok" || typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) {
+    throw new Error("We could not calculate the drive to that postcode.");
+  }
+  return seconds;
+}
+
+export async function travelMinutesBetweenPostcodes(originPostcode: string, destinationPostcode: string) {
+  const seconds = await travelSecondsBetweenPostcodes(originPostcode, destinationPostcode);
+  if (normaliseUKPostcode(originPostcode) === normaliseUKPostcode(destinationPostcode)) return 0;
   return Math.max(5, Math.ceil(seconds / 300) * 5);
 }
 

@@ -4,6 +4,7 @@ import { bookingBlocks, bookingHours, bookings, dispatchSettings } from "@/db/sc
 import { getAdminApiSession, requestIsSameOrigin } from "@/lib/admin-auth";
 import { DISPATCH_SETTINGS_ID, ensureDispatchSettings } from "@/lib/booking-availability-server";
 import { ukDateString, ukLocalToUtc } from "@/lib/booking-time";
+import { isFullLockoutPostcode, MAX_LOCKOUT_COVERAGE_MINUTES } from "@/lib/lockout-coverage";
 import { postcodeFromCoordinates } from "@/lib/postcode-server";
 import { normaliseUKPostcode } from "@/lib/travel-time-server";
 
@@ -37,10 +38,27 @@ export async function POST(request: Request) {
   try {
     const input = await request.json() as Record<string, unknown>; const db = getDb(); const now = new Date().toISOString();
     if (input.action === "settings") {
-      const operatingBasePostcode = normaliseUKPostcode(String(input.operatingBasePostcode ?? ""));
+      if (typeof input.operatingBasePostcode !== "string" || !isFullLockoutPostcode(input.operatingBasePostcode)) {
+        throw new Error("Enter a full UK dispatch postcode.");
+      }
+      const operatingBasePostcode = normaliseUKPostcode(input.operatingBasePostcode);
       const defaultBufferMinutes = Math.max(0, Math.min(120, Math.floor(Number(input.defaultBufferMinutes))));
+      const lockoutCoverageMinutes = input.lockoutCoverageMinutes;
+      if (lockoutCoverageMinutes !== undefined && (
+        typeof lockoutCoverageMinutes !== "number" || !Number.isInteger(lockoutCoverageMinutes) ||
+        lockoutCoverageMinutes < 1 || lockoutCoverageMinutes > MAX_LOCKOUT_COVERAGE_MINUTES
+      )) {
+        throw new Error(`Enter a whole number from 1 to ${MAX_LOCKOUT_COVERAGE_MINUTES} for the maximum lockout drive time.`);
+      }
       await ensureDispatchSettings();
-      await db.update(dispatchSettings).set({ operatingBasePostcode, defaultBufferMinutes, liveLocationTrackingEnabled: Boolean(input.liveLocationTrackingEnabled), trackingOnlyDuringOperatingHours: true, updatedAt: now }).where(eq(dispatchSettings.id, DISPATCH_SETTINGS_ID));
+      await db.update(dispatchSettings).set({
+        operatingBasePostcode,
+        lockoutCoverageMinutes,
+        defaultBufferMinutes,
+        liveLocationTrackingEnabled: Boolean(input.liveLocationTrackingEnabled),
+        trackingOnlyDuringOperatingHours: true,
+        updatedAt: now,
+      }).where(eq(dispatchSettings.id, DISPATCH_SETTINGS_ID));
       return Response.json(await dashboard());
     }
     if (input.action === "hours") {

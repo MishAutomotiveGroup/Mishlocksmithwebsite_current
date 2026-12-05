@@ -220,6 +220,7 @@ export const bookingBlocks = sqliteTable(
 export const dispatchSettings = sqliteTable("dispatch_settings", {
   id: text("id").primaryKey(),
   operatingBasePostcode: text("operating_base_postcode").notNull().default("GU2 7UU"),
+  lockoutCoverageMinutes: integer("lockout_coverage_minutes").notNull().default(50),
   liveLocationTrackingEnabled: integer("live_location_tracking_enabled", { mode: "boolean" }).notNull().default(false),
   trackingOnlyDuringOperatingHours: integer("tracking_only_during_operating_hours", { mode: "boolean" }).notNull().default(true),
   defaultBufferMinutes: integer("default_buffer_minutes").notNull().default(15),
@@ -228,7 +229,9 @@ export const dispatchSettings = sqliteTable("dispatch_settings", {
   liveLongitude: text("live_longitude"),
   liveLocationUpdatedAt: text("live_location_updated_at"),
   updatedAt: text("updated_at").notNull(),
-});
+}, (table) => [
+  check("dispatch_lockout_coverage_minutes_positive", sql`${table.lockoutCoverageMinutes} > 0`),
+]);
 
 /** Controls whether public call buttons are currently displayed. */
 export const callAvailabilitySettings = sqliteTable("call_availability_settings", {
