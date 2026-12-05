@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "wouter";
-import { Phone, CheckCircle, ChevronRight, MessageCircle } from "lucide-react";
+import { ArrowRight, Phone, CheckCircle, ChevronRight, MessageCircle } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import OpenIndicator from "@/components/sections/OpenIndicator";
 import PhotoCollage from "@/components/sections/PhotoCollage";
@@ -100,9 +100,24 @@ export default function VehicleLockoutPage() {
           <div className="pb-4 md:max-w-[55%]">
             <div className="flex min-h-[400px] flex-col pt-7 md:pt-10">
 
-            <h1 className="text-4xl sm:text-5xl font-bold leading-tight mb-3 text-white">
-              Locked Out of Your Car?
-            </h1>
+            <div className="mb-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 text-4xl leading-tight sm:text-5xl">
+              <h1 className="col-span-2 col-start-1 row-span-2 row-start-1 grid grid-cols-subgrid grid-rows-subgrid items-center font-bold text-white">
+                <span className="col-span-2">Locked Out of Your </span>
+                <span>Car?</span>
+              </h1>
+              <Link
+                href="/spare-car-key"
+                className="col-start-2 row-start-2 w-fit rounded-sm text-[0.5em] leading-[1.1] font-semibold text-white text-shadow-sm text-shadow-black hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
+              >
+                Looking for a spare car key instead?{" "}
+                <span className="underline underline-offset-2">
+                  Click here to visit our spare car key{" "}
+                  <span className="whitespace-nowrap">
+                    page <ArrowRight aria-hidden="true" className="inline size-[0.85em] align-[-0.08em]" />
+                  </span>
+                </span>
+              </Link>
+            </div>
 
             <div className="max-w-[60%] md:max-w-none">
               <p className="text-[#1677FF] font-semibold text-sm mb-1 leading-snug">
