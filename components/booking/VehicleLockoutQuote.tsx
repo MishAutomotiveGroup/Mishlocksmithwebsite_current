@@ -30,6 +30,7 @@ type Quote = { pricePence: number; reference: string; location: string };
 const quoteCardClass = "rounded-xl border border-blue-200 bg-blue-50 p-4";
 const registrationNotFoundMessage = "Registration cannot be found, double check and try again";
 const registrationFallbackMessage = "Sorry, the registration search isn't working at the moment, please fill in your car details manually.";
+const rejectedVehicleMessage = "Please enter your vehicle details manually instead.";
 const keySituations = ["Locked inside", "Lost"] as const;
 
 function LoadingResult({ label }: { label: string }) {
@@ -49,7 +50,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
   const [registration, setRegistration] = useState("");
   const [regLoading, setRegLoading] = useState(false);
   const [registrationError, setRegistrationError] = useState("");
-  const [registrationFailed, setRegistrationFailed] = useState(false);
+  const [manualEntryReason, setManualEntryReason] = useState<"lookup-failed" | "vehicle-rejected" | null>(null);
   const [make, setMake] = useState("");
   const [model, setModel] = useState("");
   const [recordId, setRecordId] = useState("");
@@ -182,7 +183,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
       setRecordId("");
       setVehicleYear("");
       setMode("manual");
-      setRegistrationFailed(true);
+      setManualEntryReason("lookup-failed");
     } finally {
       setRegLoading(false);
     }
@@ -269,7 +270,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
               onClick={() => {
                 setMode("registration");
                 setRegistrationError("");
-                setRegistrationFailed(false);
+                setManualEntryReason(null);
                 setVehicle(null);
                 resetVehicleConfirmation();
               }}
@@ -291,9 +292,9 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
               Select manually
             </button>
           </div>
-          {registrationFailed ? (
-            <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm font-semibold text-amber-900">
-              {registrationFallbackMessage}
+          {manualEntryReason ? (
+            <p role={manualEntryReason === "lookup-failed" ? "alert" : "status"} className="rounded-lg bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+              {manualEntryReason === "lookup-failed" ? registrationFallbackMessage : rejectedVehicleMessage}
             </p>
           ) : null}
           {mode === "registration" ? (
@@ -345,12 +346,14 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                   <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
                     Vehicle found
                   </p>
-                  <p className="mt-1 text-xl font-extrabold">
-                    {vehicle.make} {vehicle.model}
-                  </p>
-                  <p className="mt-1 text-base font-bold text-slate-700">
-                    {vehicle.year}
-                  </p>
+                  <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <p className="min-w-0 wrap-anywhere text-xl font-extrabold">
+                      {vehicle.make} {vehicle.model}
+                    </p>
+                    <p className="shrink-0 text-base font-bold text-slate-700">
+                      {vehicle.year}
+                    </p>
+                  </div>
                   {vehicleConfirmed ? (
                     <p className="mt-3 flex items-center gap-2 text-sm font-bold text-emerald-700">
                       <CheckCircle2 className="h-5 w-5" />
@@ -373,6 +376,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                           type="button"
                           onClick={() => {
                             setMode("manual");
+                            setManualEntryReason("vehicle-rejected");
                             setVehicle(null);
                             setVehicleYear("");
                             resetVehicleConfirmation();
