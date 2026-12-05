@@ -1,7 +1,28 @@
-import { boolean as pgBoolean, index, integer as pgInteger, pgSchema, serial, text, uniqueIndex } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean as pgBoolean, check, date, index, integer as pgInteger, pgSchema, serial, text, uniqueIndex } from "drizzle-orm/pg-core";
 
 export const mishSchema = pgSchema("mish");
 const sqliteTable = mishSchema.table;
+
+export const spareKeyGuidePrices = mishSchema.table("spare_key_guide_prices", {
+  vehicleGenerationId: text("vehicle_generation_id").primaryKey(),
+  make: text("make").notNull(),
+  model: text("model").notNull(),
+  generation: text("generation").notNull(),
+  yearFrom: pgInteger("year_from").notNull(),
+  yearTo: pgInteger("year_to"),
+  sparePricePence: pgInteger("spare_price_pence").notNull(),
+  sourceLowPence: pgInteger("source_low_pence").notNull(),
+  sourceHighPence: pgInteger("source_high_pence"),
+  evidence: text("evidence").notNull(),
+  sourceUrl: text("source_url").notNull(),
+  sourceNote: text("source_note").notNull(),
+  researchedOn: date("researched_on").notNull(),
+}, (table) => [
+  check("spare_key_guide_price_in_range", sql`${table.sourceLowPence} > 0 and ${table.sparePricePence} >= ${table.sourceLowPence} and (${table.sourceHighPence} is null or ${table.sparePricePence} <= ${table.sourceHighPence})`),
+  check("spare_key_guide_evidence", sql`${table.evidence} in ('model_year_example', 'manufacturer_price', 'model_starting_price', 'make_benchmark', 'market_benchmark')`),
+]).enableRLS();
+
 // Keep the existing application boolean values using PostgreSQL's native type.
 function integer<T extends string>(name: T): ReturnType<typeof pgInteger<T>>;
 function integer<T extends string>(name: T, options: { mode: "boolean" }): ReturnType<typeof pgBoolean<T>>;
