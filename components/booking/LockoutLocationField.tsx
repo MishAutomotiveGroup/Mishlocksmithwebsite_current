@@ -96,7 +96,7 @@ export default function LockoutLocationField({ value, busy, confirmed, onChange,
           ) : (
             <div key={item.placeId} className="px-3 py-2 text-sm text-slate-600">
               {item.description}
-              <span className="block text-xs">Add a door number or place name</span>
+              <span className="block text-xs">Search by house number and street, or a place name</span>
             </div>
           ))}
           <p translate="no" className="px-3 py-1 text-xs text-[#5e5e5e]">Google Maps</p>

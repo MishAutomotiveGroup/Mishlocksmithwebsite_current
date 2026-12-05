@@ -63,7 +63,6 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
   const locationRevision = useRef(0);
   const quoteRevision = useRef(0);
   const [quote, setQuote] = useState<Quote | null>(null);
-  const [situation, setSituation] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -113,7 +112,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
   const whatsappMessage = quote ? [
     "Hi, I'd like to confirm my vehicle lockout booking.",
     `Vehicle: ${vehicleLabel}${mode === "registration" && registration ? ` (${registration})` : ""}`,
-    `Situation: ${[keySituation, situation.trim()].filter(Boolean).join(" – ")}`,
+    `Situation: ${keySituation ?? ""}`,
     `Location: ${quote.location}`,
     `Quoted price: ${formattedPrice}`,
     `Reference: ${quote.reference}`,
@@ -496,18 +495,6 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                 <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-base font-bold text-red-800">{locationError}</p>
               )}
             </section>
-          ) : null}
-          {vehicleReady && keySituation ? (
-            <label className="block text-sm font-bold">
-              What happened? (optional)
-              <textarea
-                value={situation}
-                onChange={(event) => setSituation(event.target.value)}
-                maxLength={300}
-                rows={2}
-                className="mt-2 w-full rounded-xl border px-3 py-2 font-normal"
-              />
-            </label>
           ) : null}
           {!quote ? (
             <button

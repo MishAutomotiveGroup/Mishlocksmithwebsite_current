@@ -1,5 +1,5 @@
 import { requestIsSameOrigin } from "@/lib/admin-auth";
-import { googleAddressDetails } from "@/lib/google-address-server";
+import { googleAddressDetails, googleNumberedAddresses, parsePostcodeSearch } from "@/lib/google-address-server";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +47,8 @@ export async function POST(request: Request) {
       if (input.length < 3 || input.length > 200) {
         return Response.json({ suggestions: [] });
       }
+      const postcodeSearch = parsePostcodeSearch(input);
+      const numberedAddresses = postcodeSearch ? googleNumberedAddresses(apiKey, postcodeSearch).catch(() => []) : [];
       const response = await fetch(
         "https://places.googleapis.com/v1/places:autocomplete",
         {
@@ -58,7 +60,7 @@ export async function POST(request: Request) {
               "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text,suggestions.placePrediction.types",
           },
           body: JSON.stringify({
-            input,
+            input: postcodeSearch?.postcode ?? input,
             includedRegionCodes: ["gb"],
             languageCode: "en-GB",
             locationBias: LOCKOUT_SEARCH_BIAS,
@@ -79,10 +81,13 @@ export async function POST(request: Request) {
       const suggestions = (result.suggestions ?? []).flatMap((suggestion) => {
         const prediction = suggestion.placePrediction;
         if (!prediction?.placeId || !prediction.text?.text) return [];
-        return [{ placeId: prediction.placeId, description: prediction.text.text, types: prediction.types ?? [] }];
+        const types = prediction.types ?? [];
+        if (postcodeSearch && !types.includes("postal_code")) return [];
+        return [{ placeId: prediction.placeId, description: prediction.text.text, types }];
       });
+      const places = [...await numberedAddresses, ...suggestions];
       return Response.json(
-        { suggestions },
+        { suggestions: [...new Map(places.map((place) => [place.placeId, place])).values()].slice(0, 5) },
         { headers: { "Cache-Control": "private, no-store" } },
       );
     }

@@ -10,7 +10,7 @@ export function normaliseUKPostcode(value: string) {
   return `${compact.slice(0, -3)} ${compact.slice(-3)}`;
 }
 
-async function postcodeCoordinates(postcode: string): Promise<Coordinates> {
+export async function postcodeCoordinates(postcode: string): Promise<Coordinates> {
   const response = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(normaliseUKPostcode(postcode))}`, {
     headers: { Accept: "application/json" },
     signal: AbortSignal.timeout(8_000),
