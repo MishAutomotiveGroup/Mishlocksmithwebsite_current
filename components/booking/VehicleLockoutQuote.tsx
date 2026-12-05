@@ -28,6 +28,7 @@ type RegVehicle = {
 type Quote = { pricePence: number; reference: string; location: string };
 
 const quoteCardClass = "rounded-xl border border-blue-200 bg-blue-50 p-4";
+const registrationNotFoundMessage = "Registration cannot be found, double check and try again";
 const registrationFallbackMessage = "Sorry, the registration search isn't working at the moment, please fill in your car details manually.";
 const keySituations = ["Locked inside", "Lost"] as const;
 
@@ -47,6 +48,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
   const [mode, setMode] = useState<"registration" | "manual">("registration");
   const [registration, setRegistration] = useState("");
   const [regLoading, setRegLoading] = useState(false);
+  const [registrationError, setRegistrationError] = useState("");
   const [registrationFailed, setRegistrationFailed] = useState(false);
   const [make, setMake] = useState("");
   const [model, setModel] = useState("");
@@ -148,10 +150,11 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
     if (regLoading) return;
     const value = registration.toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (value.length < 2 || value.length > 8) {
-      setError("Enter a valid registration number.");
+      setRegistrationError(registrationNotFoundMessage);
       return;
     }
     setRegLoading(true);
+    setRegistrationError("");
     setVehicle(null);
     resetVehicleConfirmation();
     try {
@@ -161,6 +164,10 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
         body: JSON.stringify({ registration: value }),
         signal: AbortSignal.timeout(10_000),
       });
+      if (response.status === 400 || response.status === 404) {
+        setRegistrationError(registrationNotFoundMessage);
+        return;
+      }
       if (!response.ok) throw new Error("Registration lookup failed");
       const body = (await response.json()) as { vehicle?: RegVehicle };
       if (!body.vehicle?.make || !body.vehicle.model || !body.vehicle.year) {
@@ -261,6 +268,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
               aria-pressed={mode === "registration"}
               onClick={() => {
                 setMode("registration");
+                setRegistrationError("");
                 setRegistrationFailed(false);
                 setVehicle(null);
                 resetVehicleConfirmation();
@@ -296,6 +304,8 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                   <input
                     value={registration}
                     disabled={regLoading}
+                    aria-invalid={Boolean(registrationError)}
+                    aria-describedby={registrationError ? "lockout-registration-error" : undefined}
                     onKeyDown={(event) => {
                       if (event.key !== "Enter") return;
                       event.preventDefault();
@@ -303,6 +313,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                     }}
                     onChange={(event) => {
                       setRegistration(event.target.value.toUpperCase());
+                      setRegistrationError("");
                       setVehicle(null);
                       resetVehicleConfirmation();
                     }}
@@ -320,6 +331,11 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                   </button>
                 </div>
               </label>
+              {registrationError ? (
+                <p id="lockout-registration-error" role="alert" className="mt-2 text-sm font-semibold text-red-700">
+                  {registrationError}
+                </p>
+              ) : null}
               {regLoading ? (
                 <div className="mt-3"><LoadingResult label="Looking up your vehicle" /></div>
               ) : vehicle ? (
