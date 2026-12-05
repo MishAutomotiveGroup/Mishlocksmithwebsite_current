@@ -3,6 +3,11 @@ import { googleAddressDetails } from "@/lib/google-address-server";
 
 export const dynamic = "force-dynamic";
 
+// Prefer locations around Guildford while still allowing UK-wide searches.
+const LOCKOUT_SEARCH_BIAS = {
+  circle: { center: { latitude: 51.236, longitude: -0.57 }, radius: 20_000 },
+};
+
 type GoogleSuggestion = {
   placePrediction?: {
     placeId?: string;
@@ -56,6 +61,7 @@ export async function POST(request: Request) {
             input,
             includedRegionCodes: ["gb"],
             languageCode: "en-GB",
+            locationBias: LOCKOUT_SEARCH_BIAS,
             sessionToken,
           }),
           signal: AbortSignal.timeout(8_000),

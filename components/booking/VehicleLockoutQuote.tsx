@@ -7,7 +7,7 @@ import { trackCallClick, trackWhatsAppClick } from "@/lib/analytics";
 import SearchableSelect from "@/components/vehicle-search/SearchableSelect";
 import LockoutLocationField from "@/components/booking/LockoutLocationField";
 import {
-  fetchLockoutCoverage, isFullLockoutPostcode, LOCKOUT_COVERAGE_UNAVAILABLE, OUTSIDE_LOCKOUT_AREA,
+  fetchLockoutCoverage, LOCKOUT_COVERAGE_UNAVAILABLE, OUTSIDE_LOCKOUT_AREA,
   type LockoutPlaceSelection, type LockoutQuoteLocation,
 } from "@/lib/lockout-coverage";
 
@@ -104,7 +104,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
   const vehicleReady = vehicleConfirmed && validVehicleDetails;
   const confirmedVehicle = vehicleReady ? selectedVehicle : null;
   const vehicleLabel = confirmedVehicle ? `${year} ${confirmedVehicle.make} ${confirmedVehicle.model}` : "";
-  const canQuote = Boolean(keySituation) && vehicleReady && !locationLoading && Boolean(location || isFullLockoutPostcode(locationInput));
+  const canQuote = Boolean(keySituation) && vehicleReady && !locationLoading && Boolean(location);
   const formattedPrice = quote ? new Intl.NumberFormat("en-GB", {
     style: "currency",
     currency: "GBP",
@@ -212,7 +212,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
 
   async function getQuote(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (loading || quote || !canQuote || !confirmedVehicle) return;
+    if (loading || quote || !canQuote || !confirmedVehicle || !location) return;
 
     const revision = quoteRevision.current;
     setLoading(true);
@@ -226,8 +226,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
           model: confirmedVehicle.model,
           year,
           generation: mode === "manual" ? selectedRecord?.generation : "",
-          placeId: location?.placeId,
-          postcode: location ? undefined : locationInput.trim(),
+          placeId: location.placeId,
         }),
       });
       const body = await response.json() as Quote | { error: string };
@@ -484,7 +483,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
           ) : null}
           {vehicleReady && keySituation ? (
             <section className="rounded-xl border bg-slate-50 p-4">
-              <LockoutLocationField value={locationInput} busy={locationLoading} confirmed={Boolean(location)} onChange={editLocation} onSelect={selectLocation} allowPostcode />
+              <LockoutLocationField value={locationInput} busy={locationLoading} confirmed={Boolean(location)} onChange={editLocation} onSelect={selectLocation} />
               {locationLoading ? (
                 <p role="status" className="mt-2 flex items-center gap-2 text-sm text-slate-600">
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

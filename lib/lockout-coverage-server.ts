@@ -25,10 +25,11 @@ export async function checkLockoutCoverage(placeId: unknown, sessionToken?: stri
     throw new LockoutCoverageError(SPECIFIC_LOCATION_REQUIRED, 422);
   }
 
-  if (!await isWithinLockoutCoverage({ placeId })) return { covered: false };
+  const postcode = normaliseUKPostcode(details.postcode);
+  if (!await isWithinLockoutCoverage(placeId, postcode)) return { covered: false };
   return {
     covered: true,
-    location: { placeId, postcode: normaliseUKPostcode(details.postcode), address: details.address },
+    location: { placeId, postcode, address: details.address },
   };
 }
 
@@ -42,7 +43,7 @@ export async function checkLockoutPostcodeCoverage(value: unknown) {
   return travelMinutes <= COVERAGE_LIMIT_MINUTES ? postcode : null;
 }
 
-async function isWithinLockoutCoverage(destination: { placeId: string }) {
+async function isWithinLockoutCoverage(placeId: string, postcode: string) {
   const routesKey = process.env.GOOGLE_ROUTES_API_KEY || process.env.GOOGLE_MAPS_API_KEY;
   if (!routesKey) throw new LockoutCoverageError(LOCKOUT_COVERAGE_UNAVAILABLE, 503);
   const { operatingBasePostcode } = await ensureDispatchSettings();
@@ -55,13 +56,18 @@ async function isWithinLockoutCoverage(destination: { placeId: string }) {
     },
     body: JSON.stringify({
       origin: { address: `${operatingBasePostcode}, UK` },
-      destination,
+      destination: { placeId },
       regionCode: "uk",
       travelMode: "DRIVE",
       routingPreference: "TRAFFIC_UNAWARE",
     }),
     signal: AbortSignal.timeout(8_000),
   });
+  if (response.status === 401 || response.status === 403) {
+    console.warn("Google Routes access denied; checking coverage using the confirmed address postcode", response.status);
+    const travelMinutes = await travelMinutesBetweenPostcodes(operatingBasePostcode, postcode);
+    return travelMinutes <= COVERAGE_LIMIT_MINUTES;
+  }
   if (!response.ok && response.status !== 404) {
     console.warn("Google Routes coverage request failed", response.status);
     throw new LockoutCoverageError(LOCKOUT_COVERAGE_UNAVAILABLE, 502);
