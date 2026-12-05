@@ -57,7 +57,6 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
   const [keySituation, setKeySituation] = useState<(typeof keySituations)[number] | null>(null);
   const [locationInput, setLocationInput] = useState("");
   const [location, setLocation] = useState<LockoutQuoteLocation | null>(null);
-  const [locationPrefilled, setLocationPrefilled] = useState(false);
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationError, setLocationError] = useState("");
   const quoteSection = useRef<HTMLElement>(null);
@@ -97,11 +96,13 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
     [make, model, records],
   );
   const selectedRecord = records.find((item) => item.id === recordId) ?? null;
-  const confirmedVehicle = mode === "registration" ? (vehicleConfirmed ? vehicle : null) : selectedRecord;
+  const selectedVehicle = mode === "registration" ? vehicle : selectedRecord;
   const year = Number(vehicleYear);
-  const vehicleReady = Boolean(confirmedVehicle) && Number.isInteger(year) &&
+  const validVehicleDetails = Boolean(selectedVehicle) && Number.isInteger(year) &&
     year >= (mode === "manual" ? selectedRecord?.yearFrom ?? 1950 : 1950) &&
     year <= (mode === "manual" ? selectedRecord?.yearTo ?? 2100 : 2100);
+  const vehicleReady = vehicleConfirmed && validVehicleDetails;
+  const confirmedVehicle = vehicleReady ? selectedVehicle : null;
   const vehicleLabel = confirmedVehicle ? `${year} ${confirmedVehicle.make} ${confirmedVehicle.model}` : "";
   const canQuote = Boolean(keySituation) && vehicleReady && !locationLoading && Boolean(location || isFullLockoutPostcode(locationInput));
   const formattedPrice = quote ? new Intl.NumberFormat("en-GB", {
@@ -125,12 +126,17 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
     setError("");
   }
 
+  function resetVehicleConfirmation() {
+    setVehicleConfirmed(false);
+    setKeySituation(null);
+    resetQuote();
+  }
+
   useImperativeHandle(ref, () => ({
     prefillLocation(location) {
       locationRevision.current += 1;
       setLocationInput(location.address);
       setLocation(location);
-      setLocationPrefilled(true);
       setLocationLoading(false);
       setLocationError("");
       resetQuote();
@@ -148,8 +154,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
     }
     setRegLoading(true);
     setVehicle(null);
-    setVehicleConfirmed(false);
-    resetQuote();
+    resetVehicleConfirmation();
     try {
       const response = await fetch("/api/vehicle-registration", {
         method: "POST",
@@ -251,27 +256,6 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
           Tell us which vehicle needs opening and where it is located.
         </p>
         <form onSubmit={getQuote} className="mt-6 space-y-5">
-          <fieldset>
-            <legend className="text-sm font-bold">Are the keys locked inside the vehicle or lost?</legend>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {keySituations.map((option) => (
-                <label key={option} className="cursor-pointer">
-                  <input
-                    type="radio"
-                    name="key-situation"
-                    value={option}
-                    checked={keySituation === option}
-                    onChange={() => setKeySituation(option)}
-                    required
-                    className="peer sr-only"
-                  />
-                  <span className="flex min-h-11 items-center justify-center rounded-xl border border-slate-300 px-3 py-2 text-center text-sm font-bold hover:bg-slate-50 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-800 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-600">
-                    {option}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
           <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1">
             <button
               type="button"
@@ -281,8 +265,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                 setMode("registration");
                 setRegistrationFailed(false);
                 setVehicle(null);
-                setVehicleConfirmed(false);
-                resetQuote();
+                resetVehicleConfirmation();
               }}
               className={`rounded-lg px-3 py-2.5 text-sm font-bold ${mode === "registration" ? "bg-white shadow" : "text-slate-500"}`}
             >
@@ -295,8 +278,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
               onClick={() => {
                 setMode("manual");
                 setVehicle(null);
-                setVehicleConfirmed(false);
-                resetQuote();
+                resetVehicleConfirmation();
               }}
               className={`rounded-lg px-3 py-2.5 text-sm font-bold ${mode === "manual" ? "bg-white shadow" : "text-slate-500"}`}
             >
@@ -324,8 +306,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                     onChange={(event) => {
                       setRegistration(event.target.value.toUpperCase());
                       setVehicle(null);
-                      setVehicleConfirmed(false);
-                      resetQuote();
+                      resetVehicleConfirmation();
                     }}
                     className="h-11 min-w-0 flex-1 rounded-xl border px-3 uppercase"
                     placeholder="AB12 CDE"
@@ -369,10 +350,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                       <div className="mt-2 grid grid-cols-2 gap-2">
                         <button
                           type="button"
-                          onClick={() => {
-                            setVehicleConfirmed(true);
-                            resetQuote();
-                          }}
+                          onClick={() => setVehicleConfirmed(true)}
                           className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800"
                         >
                           Yes, correct
@@ -382,9 +360,8 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                           onClick={() => {
                             setMode("manual");
                             setVehicle(null);
-                            setVehicleConfirmed(false);
                             setVehicleYear("");
-                            resetQuote();
+                            resetVehicleConfirmation();
                           }}
                           className="rounded-lg bg-red-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-800"
                         >
@@ -409,7 +386,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                   setModel("");
                   setRecordId("");
                   setVehicleYear("");
-                  resetQuote();
+                  resetVehicleConfirmation();
                 }}
               />
               <SearchableSelect
@@ -423,7 +400,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                   setModel(value);
                   setRecordId("");
                   setVehicleYear("");
-                  resetQuote();
+                  resetVehicleConfirmation();
                 }}
               />
               <div className="sm:col-span-2">
@@ -441,7 +418,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                     setRecordId(value);
                     const chosen = records.find((item) => item.id === value);
                     setVehicleYear(chosen ? String(chosen.yearFrom) : "");
-                    resetQuote();
+                    resetVehicleConfirmation();
                   }}
                 />
               </div>
@@ -455,15 +432,57 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                     value={vehicleYear}
                     onChange={(event) => {
                       setVehicleYear(event.target.value);
-                      resetQuote();
+                      resetVehicleConfirmation();
                     }}
                     className="mt-2 h-11 w-full rounded-xl border px-3 font-normal"
                   />
                 </label>
               ) : null}
+              {selectedRecord ? (
+                <div className="sm:col-span-2">
+                  {vehicleReady ? (
+                    <p role="status" className="flex items-center gap-2 text-sm font-bold text-emerald-700">
+                      <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                      Vehicle confirmed
+                    </p>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={!validVehicleDetails}
+                      onClick={() => setVehicleConfirmed(true)}
+                      className="min-h-11 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-40"
+                    >
+                      Confirm vehicle
+                    </button>
+                  )}
+                </div>
+              ) : null}
             </div>
           )}
-          {keySituation && (vehicleReady || locationPrefilled) ? (
+          {vehicleReady ? (
+            <fieldset>
+              <legend className="text-sm font-bold">Are the keys locked inside the vehicle or lost?</legend>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {keySituations.map((option) => (
+                  <label key={option} className="cursor-pointer">
+                    <input
+                      type="radio"
+                      name="key-situation"
+                      value={option}
+                      checked={keySituation === option}
+                      onChange={() => setKeySituation(option)}
+                      required
+                      className="peer sr-only"
+                    />
+                    <span className="flex min-h-11 items-center justify-center rounded-xl border border-slate-300 px-3 py-2 text-center text-sm font-bold hover:bg-slate-50 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-800 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-600">
+                      {option}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
+          {vehicleReady && keySituation ? (
             <section className="rounded-xl border bg-slate-50 p-4">
               <LockoutLocationField value={locationInput} busy={locationLoading} confirmed={Boolean(location)} onChange={editLocation} onSelect={selectLocation} allowPostcode />
               {locationLoading ? (
@@ -479,7 +498,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
               )}
             </section>
           ) : null}
-          {vehicleReady ? (
+          {vehicleReady && keySituation ? (
             <label className="block text-sm font-bold">
               What happened? (optional)
               <textarea
