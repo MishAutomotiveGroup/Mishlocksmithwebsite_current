@@ -28,6 +28,7 @@ type RegVehicle = {
 type Quote = { pricePence: number; reference: string; location: string };
 
 const quoteCardClass = "rounded-xl border border-blue-200 bg-blue-50 p-4";
+const registrationFallbackMessage = "Sorry, the registration search isn't working at the moment, please fill in your car details manually.";
 
 function LoadingResult({ label }: { label: string }) {
   return (
@@ -45,6 +46,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
   const [mode, setMode] = useState<"registration" | "manual">("registration");
   const [registration, setRegistration] = useState("");
   const [regLoading, setRegLoading] = useState(false);
+  const [registrationFailed, setRegistrationFailed] = useState(false);
   const [make, setMake] = useState("");
   const [model, setModel] = useState("");
   const [recordId, setRecordId] = useState("");
@@ -138,7 +140,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
   async function lookupRegistration() {
     if (regLoading) return;
     const value = registration.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (value.length < 2) {
+    if (value.length < 2 || value.length > 8) {
       setError("Enter a valid registration number.");
       return;
     }
@@ -151,20 +153,23 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ registration: value }),
+        signal: AbortSignal.timeout(10_000),
       });
-      const body = (await response.json()) as {
-        vehicle?: RegVehicle;
-        error?: string;
-      };
-      if (!response.ok || !body.vehicle)
-        throw new Error(body.error ?? "We could not find that vehicle.");
+      if (!response.ok) throw new Error("Registration lookup failed");
+      const body = (await response.json()) as { vehicle?: RegVehicle };
+      if (!body.vehicle?.make || !body.vehicle.model || !body.vehicle.year) {
+        throw new Error("Registration lookup returned incomplete vehicle details");
+      }
       setVehicle(body.vehicle);
       setRegistration(body.vehicle.registration);
-      setVehicleYear(body.vehicle.year ? String(body.vehicle.year) : "");
-    } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Registration search failed.",
-      );
+      setVehicleYear(String(body.vehicle.year));
+    } catch {
+      setMake("");
+      setModel("");
+      setRecordId("");
+      setVehicleYear("");
+      setMode("manual");
+      setRegistrationFailed(true);
     } finally {
       setRegLoading(false);
     }
@@ -248,8 +253,10 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
             <button
               type="button"
               disabled={regLoading}
+              aria-pressed={mode === "registration"}
               onClick={() => {
                 setMode("registration");
+                setRegistrationFailed(false);
                 setVehicle(null);
                 setVehicleConfirmed(false);
                 resetQuote();
@@ -261,6 +268,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
             <button
               type="button"
               disabled={regLoading}
+              aria-pressed={mode === "manual"}
               onClick={() => {
                 setMode("manual");
                 setVehicle(null);
@@ -272,6 +280,11 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
               Select manually
             </button>
           </div>
+          {registrationFailed ? (
+            <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+              {registrationFallbackMessage}
+            </p>
+          ) : null}
           {mode === "registration" ? (
             <div>
               <label className="text-sm font-bold">
@@ -318,14 +331,14 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                     {vehicle.make} {vehicle.model}
                   </p>
                   <p className="mt-1 text-base font-bold text-slate-700">
-                    {vehicle.year ?? "Year unavailable"}
+                    {vehicle.year}
                   </p>
                   {vehicleConfirmed ? (
                     <p className="mt-3 flex items-center gap-2 text-sm font-bold text-emerald-700">
                       <CheckCircle2 className="h-5 w-5" />
                       Vehicle confirmed
                     </p>
-                  ) : vehicle.year ? (
+                  ) : (
                     <div className="mt-4">
                       <p className="text-sm font-bold">
                         Is this the correct vehicle?
@@ -356,19 +369,6 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                         </button>
                       </div>
                     </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMode("manual");
-                        setVehicle(null);
-                        setVehicleYear("");
-                        resetQuote();
-                      }}
-                      className="mt-4 w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700"
-                    >
-                      Enter vehicle manually
-                    </button>
                   )}
                 </div>
               ) : null}
