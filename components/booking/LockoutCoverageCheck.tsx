@@ -3,12 +3,14 @@
 import { useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import LockoutLocationField from "@/components/booking/LockoutLocationField";
+import { useCallAvailability } from "@/components/contact/CallAvailability";
 import { fetchLockoutCoverage, LOCKOUT_COVERAGE_UNAVAILABLE, OUTSIDE_LOCKOUT_AREA, type LockoutCoverageResult, type LockoutPlaceSelection, type LockoutQuoteLocation } from "@/lib/lockout-coverage";
 
 export default function LockoutCoverageCheck({ phoneHref, onGetQuote }: {
   phoneHref: string;
   onGetQuote: (location: LockoutQuoteLocation) => void;
 }) {
+  const callAvailable = useCallAvailability();
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<LockoutCoverageResult | null>(null);
@@ -47,7 +49,9 @@ export default function LockoutCoverageCheck({ phoneHref, onGetQuote }: {
         {loading && <p className="mt-3 text-sm text-slate-700">Checking coverage…</p>}
         {error && (
           <p className="mt-3 text-sm text-[#171C22]">
-            {error === LOCKOUT_COVERAGE_UNAVAILABLE ? <>{"We couldn’t check coverage right now. "}<a href={phoneHref} className="font-bold underline">Call us to check your location.</a></> : error}
+            {error === LOCKOUT_COVERAGE_UNAVAILABLE && callAvailable
+              ? <>{"We couldn’t check coverage right now. "}<a href={phoneHref} className="font-bold underline">Call us to check your location.</a></>
+              : error}
           </p>
         )}
         {result && (

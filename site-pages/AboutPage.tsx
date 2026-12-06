@@ -5,6 +5,7 @@ import {
   BadgeCheck, MapPin, Shield, User,
 } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
+import { CallLink } from "@/components/contact/CallAvailability";
 import AvailabilityIndicator from "@/components/sections/AvailabilityIndicator";
 import StickyWhatsAppBar from "@/components/layout/StickyWhatsAppBar";
 import { siteContent } from "@/content/siteContent";
@@ -384,7 +385,7 @@ export default function AboutPage() {
             Call with your vehicle, location and what has happened. We'll confirm whether we can help, provide a clear price and arrange attendance if suitable.
           </p>
           {hasPhone && (
-            <a
+            <CallLink
               href={phoneHref}
               onClick={() => trackCallClick("about-final")}
               className="flex items-center justify-center gap-2 w-full px-6 py-4 bg-[#1677FF] text-[#171C22] font-bold rounded hover:bg-[#0D63DA] transition-colors min-h-[56px] mb-3 text-base"
@@ -392,7 +393,7 @@ export default function AboutPage() {
             >
               <Phone size={20} />
               Call Now — {siteContent.business.phone}
-            </a>
+            </CallLink>
           )}
           <InstantQuoteLink className="mb-3 flex min-h-14 w-full items-center justify-center gap-2 rounded bg-[#1677FF] px-6 py-4 text-base font-bold text-[#171C22] hover:bg-[#0D63DA]" testId="button-instant-quote-about-final" />
           {siteContent.business.whatsappEnabled && (

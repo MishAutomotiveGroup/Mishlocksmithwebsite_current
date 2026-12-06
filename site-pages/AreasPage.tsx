@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ChevronRight, Phone } from "lucide-react";
 import { Link } from "wouter";
 import PageLayout from "@/components/layout/PageLayout";
+import { CallLink } from "@/components/contact/CallAvailability";
 import { siteContent } from "@/content/siteContent";
 import { trackCallClick } from "@/lib/analytics";
 import InstantQuoteLink from "@/components/sections/InstantQuoteLink";
@@ -73,7 +74,7 @@ export default function AreasPage() {
           <p className="text-base text-white/75 max-w-xl leading-relaxed mb-7">
             Based in Guildford, we provide vehicle entry, key cutting, key programming, and spare or replacement car keys across Surrey.
           </p>
-          <a
+          <CallLink
             href={hasPhone ? phoneHref : "/contact"}
             onClick={() => trackCallClick("areas-hero")}
             className="inline-flex items-center gap-2 px-6 py-3 bg-[#1677FF] text-[#171C22] font-bold rounded hover:bg-[#0D63DA] transition-colors min-h-[48px]"
@@ -81,7 +82,7 @@ export default function AreasPage() {
           >
             <Phone size={17} />
             Call Now
-          </a>
+          </CallLink>
           <InstantQuoteLink className="inline-flex min-h-12 items-center gap-2 rounded bg-[#1677FF] px-6 py-3 font-bold text-[#171C22] hover:bg-[#0D63DA]" testId="button-instant-quote-areas-hero" />
         </div>
       </section>
@@ -132,7 +133,7 @@ export default function AreasPage() {
           <p className="text-white/70 text-base mb-8 max-w-lg mx-auto leading-relaxed">
             Call with your location, vehicle details, and the service you need. We'll confirm compatibility, availability, price, and ETA before dispatch.
           </p>
-          <a
+          <CallLink
             href={hasPhone ? phoneHref : "/contact"}
             onClick={() => trackCallClick("areas-final")}
             className="inline-flex items-center justify-center gap-3 px-8 py-4 bg-[#1677FF] text-[#171C22] font-bold text-lg rounded hover:bg-[#0D63DA] transition-colors min-h-[56px]"
@@ -140,7 +141,7 @@ export default function AreasPage() {
           >
             <Phone size={22} />
             {hasPhone ? `Call Now — ${siteContent.business.phone}` : "Call Now"}
-          </a>
+          </CallLink>
           <InstantQuoteLink className="inline-flex min-h-14 items-center justify-center gap-3 rounded bg-[#1677FF] px-8 py-4 text-lg font-bold text-[#171C22] hover:bg-[#0D63DA]" testId="button-instant-quote-areas-final" />
           <p className="mt-5 text-xs text-white/40">Price confirmed before travel.</p>
         </div>

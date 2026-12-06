@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { Phone, CheckCircle, MessageCircle, ChevronRight } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
+import { CallLink } from "@/components/contact/CallAvailability";
 import AvailabilityIndicator from "@/components/sections/AvailabilityIndicator";
 import StickyWhatsAppBar from "@/components/layout/StickyWhatsAppBar";
 import { siteContent } from "@/content/siteContent";
@@ -149,13 +150,13 @@ export default function PricingPage() {
                 View Vehicle Lockout Service
               </Link>
               {hasPhone && (
-                <a
+                <CallLink
                   href={phoneHref}
                   onClick={() => trackCallClick("pricing-lockout-card")}
                   className="text-center text-[12px] text-white/35 hover:text-white/60 transition-colors py-1"
                 >
                   Call for immediate assistance
-                </a>
+                </CallLink>
               )}
             </div>
 
@@ -190,13 +191,13 @@ export default function PricingPage() {
                 View Spare Car Key Service
               </Link>
               {hasPhone && (
-                <a
+                <CallLink
                   href={phoneHref}
                   onClick={() => trackCallClick("pricing-spare-key-card")}
                   className="text-center text-[12px] text-white/35 hover:text-white/60 transition-colors py-1"
                 >
                   Call to check compatibility
-                </a>
+                </CallLink>
               )}
             </div>
 
@@ -334,7 +335,7 @@ export default function PricingPage() {
             Call us with your vehicle and location details. We'll confirm whether we can help and agree the total price before travelling.
           </p>
           {hasPhone && (
-            <a
+            <CallLink
               href={phoneHref}
               onClick={() => trackCallClick("pricing-final")}
               className="flex items-center justify-center gap-2 w-full px-6 py-4 bg-[#1677FF] text-[#171C22] font-bold rounded hover:bg-[#0D63DA] transition-colors min-h-[56px] mb-3 text-base"
@@ -342,7 +343,7 @@ export default function PricingPage() {
             >
               <Phone size={20} />
               Call Now — {siteContent.business.phone}
-            </a>
+            </CallLink>
           )}
           <InstantQuoteLink className="mb-3 flex min-h-14 w-full items-center justify-center gap-2 rounded bg-[#1677FF] px-6 py-4 text-base font-bold text-[#171C22] hover:bg-[#0D63DA]" testId="button-instant-quote-pricing-final" />
           {siteContent.business.whatsappEnabled && (

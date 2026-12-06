@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { Phone, ChevronRight, CheckCircle } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
+import { CallLink } from "@/components/contact/CallAvailability";
 import AvailabilityIndicator from "@/components/sections/AvailabilityIndicator";
 import PhotoCollage from "@/components/sections/PhotoCollage";
 import { siteContent } from "@/content/siteContent";
@@ -98,7 +99,7 @@ export default function HomePage() {
           </p>
 
           {/* Call CTA */}
-          <a
+          <CallLink
             href={phoneHref}
             onClick={() => trackCallClick("homepage-hero")}
             className="flex items-center justify-center gap-3 w-full px-4 py-5 bg-[#1677FF] text-[#171C22] font-bold text-base sm:text-xl rounded hover:bg-[#0D63DA] transition-colors min-h-[64px] mb-5"
@@ -106,7 +107,7 @@ export default function HomePage() {
           >
             <Phone size={24} />
             {hasPhone ? `Call Now — ${siteContent.business.phone}` : "Call to Check Availability"}
-          </a>
+          </CallLink>
           <InstantQuoteLink className="mb-5 flex min-h-16 w-full items-center justify-center gap-3 rounded bg-[#1677FF] px-4 py-5 text-base font-bold text-[#171C22] transition-colors hover:bg-[#0D63DA] sm:text-xl" testId="button-instant-quote-hero" />
 
           {/* Availability badge */}
@@ -293,7 +294,7 @@ export default function HomePage() {
           <p className="text-white/70 text-base mb-8 max-w-lg mx-auto leading-relaxed">
             Call now with your location and vehicle details. We will confirm availability, price and a live ETA before we set off.
           </p>
-          <a
+          <CallLink
             href={phoneHref}
             onClick={() => trackCallClick("homepage-final")}
             className="inline-flex items-center justify-center gap-3 px-8 py-4 bg-[#1677FF] text-[#171C22] font-bold text-lg rounded hover:bg-[#0D63DA] transition-colors min-h-[56px] min-w-[240px]"
@@ -301,7 +302,7 @@ export default function HomePage() {
           >
             <Phone size={22} />
             {hasPhone ? `Call Now — ${siteContent.business.phone}` : "Call to Check Availability"}
-          </a>
+          </CallLink>
           <InstantQuoteLink className="inline-flex min-h-14 min-w-60 items-center justify-center gap-3 rounded bg-[#1677FF] px-8 py-4 text-lg font-bold text-[#171C22] hover:bg-[#0D63DA]" testId="button-instant-quote-final" />
           <p className="mt-5 text-sm text-white/45">
             Vehicle lockouts, spare keys, replacement keys and all-keys-lost help for supported vehicles.

@@ -4,6 +4,7 @@ import {
   Phone, CheckCircle, ChevronRight, MessageCircle,
 } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
+import { CallLink } from "@/components/contact/CallAvailability";
 import StickyWhatsAppBar from "@/components/layout/StickyWhatsAppBar";
 import AvailabilityIndicator from "@/components/sections/AvailabilityIndicator";
 import PhotoCollage from "@/components/sections/PhotoCollage";
@@ -140,7 +141,7 @@ export default function SpareCarKeyPage() {
 
             {/* Primary CTA — Call Now */}
             {hasPhone && (
-              <a
+              <CallLink
                 href={phoneHref}
                 onClick={() => trackCallClick("spare-key-hero")}
                 className="flex items-center justify-center gap-2.5 w-full px-6 py-4 bg-[#1677FF] text-[#171C22] font-bold text-lg rounded-lg hover:bg-[#0D63DA] transition-colors min-h-[64px] mb-3"
@@ -148,7 +149,7 @@ export default function SpareCarKeyPage() {
               >
                 <Phone size={22} />
                 Call Now
-              </a>
+              </CallLink>
             )}
             <InstantQuoteLink className="mb-3 flex min-h-16 w-full items-center justify-center gap-2.5 rounded-lg bg-[#1677FF] px-6 py-4 text-lg font-bold text-[#171C22] hover:bg-[#0D63DA]" testId="button-instant-quote-spare-hero" />
 
@@ -378,7 +379,7 @@ export default function SpareCarKeyPage() {
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-6">
               {hasPhone && (
-                <a
+                <CallLink
                   href={phoneHref}
                   onClick={() => trackCallClick("spare-key-final")}
                   className="inline-flex items-center justify-center gap-2 px-7 py-4 bg-[#1677FF] text-[#171C22] font-bold text-base rounded hover:bg-[#0D63DA] transition-colors min-h-[52px] w-full sm:w-auto"
@@ -386,7 +387,7 @@ export default function SpareCarKeyPage() {
                 >
                   <Phone size={18} />
                   Call Now
-                </a>
+                </CallLink>
               )}
               <InstantQuoteLink className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded bg-[#1677FF] px-7 py-4 text-base font-bold text-[#171C22] hover:bg-[#0D63DA] sm:w-auto" testId="button-instant-quote-spare-final" />
               {siteContent.business.whatsappEnabled && (

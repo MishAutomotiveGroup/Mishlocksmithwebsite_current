@@ -6,6 +6,8 @@ import { siteContent } from "@/content/siteContent";
 import { trackCallClick, trackWhatsAppClick } from "@/lib/analytics";
 import SearchableSelect from "@/components/vehicle-search/SearchableSelect";
 import LockoutLocationField from "@/components/booking/LockoutLocationField";
+import { CallLink, useCallAvailability } from "@/components/contact/CallAvailability";
+import ClosedQuoteNotice from "@/components/contact/ClosedQuoteNotice";
 import {
   fetchLockoutCoverage, LOCKOUT_COVERAGE_UNAVAILABLE, OUTSIDE_LOCKOUT_AREA,
   type LockoutPlaceSelection, type LockoutQuoteLocation,
@@ -51,6 +53,7 @@ function LoadingResult({ label }: { label: string }) {
 export type VehicleLockoutQuoteHandle = { prefillLocation: (location: LockoutQuoteLocation) => void };
 
 export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQuoteHandle> }) {
+  const callAvailable = useCallAvailability();
   const [records, setRecords] = useState<Vehicle[]>([]);
   const [mode, setMode] = useState<"registration" | "manual">("registration");
   const [registration, setRegistration] = useState("");
@@ -546,7 +549,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                       <dt className="text-sm font-bold text-blue-700">{LOCKOUT_SERVICE_LABELS[service]}</dt>
                       <dd className={pricePence === null ? "mt-1 text-sm text-slate-700" : "text-3xl font-black text-[#1677FF]"}>
                         {pricePence === null
-                          ? "Choose your vehicle generation manually or call us to confirm the key price."
+                          ? "Choose your vehicle generation manually or contact us to confirm the key price."
                           : formatLockoutPrice(pricePence)}
                       </dd>
                     </div>
@@ -555,19 +558,20 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                 {hasQuotedPrice ? <p className="text-sm">Call-out included.</p> : null}
               </div>
               <div className="space-y-2 border-t border-blue-200 pt-4">
-                <p className="text-sm font-semibold">Have your reference number ready when you call.</p>
-                <a
+                <ClosedQuoteNotice className="rounded-lg bg-white/80 p-3 text-sm text-blue-950" />
+                {callAvailable ? <p className="text-sm font-semibold">Have your reference number ready when you call.</p> : null}
+                <CallLink
                   href={`tel:${siteContent.business.phoneE164}`}
                   onClick={() => trackCallClick("lockout-quote")}
-                  className="lockout-quote-call-action flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1677FF] px-4 font-bold text-white hover:bg-[#0D63DA]"
+                  className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1677FF] px-4 font-bold text-white hover:bg-[#0D63DA]"
                 >
                   <Phone size={17} aria-hidden="true" /> {hasQuotedPrice ? "Call to confirm" : "Call for a quote"}
-                </a>
+                </CallLink>
                 <p className="text-center text-sm">Reference number <strong className="ml-1 text-lg">{quote.reference}</strong></p>
               </div>
-              {siteContent.business.whatsappEnabled ? (
+              {siteContent.business.whatsappEnabled && siteContent.business.whatsappNumber ? (
                 <div className="space-y-2 border-t border-blue-200 pt-4">
-                  <p className="text-sm font-semibold">Prefer to message us?</p>
+                  {callAvailable ? <p className="text-sm font-semibold">Prefer to message us?</p> : null}
                   <a
                     href={`https://wa.me/${siteContent.business.whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`}
                     target="_blank"

@@ -23,7 +23,7 @@ export default function CallAvailabilityAdmin({ adminName }: { adminName: string
   const [hours, setHours] = useState<Hours[]>(DEFAULT_HOURS);
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
-  const [overrideMode, setOverrideMode] = useState<"auto" | "on" | "off">("auto");
+  const [overrideMode, setOverrideMode] = useState<"auto" | "off">("auto");
   const [current, setCurrent] = useState<Current | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -33,7 +33,7 @@ export default function CallAvailabilityAdmin({ adminName }: { adminName: string
     const response = await fetch("/api/admin/call-availability", { cache: "no-store" });
     if (!response.ok) throw new Error("Unable to load call availability.");
     const body = await response.json() as { settings: { overrideMode: "auto" | "on" | "off" }; hours: Hours[]; blocks: Block[]; enquiries: Enquiry[]; current: Current };
-    setOverrideMode(body.settings.overrideMode);
+    setOverrideMode(body.settings.overrideMode === "off" ? "off" : "auto");
     setHours(DAYS.map((_, weekday) => body.hours.find((row) => row.weekday === weekday) ?? DEFAULT_HOURS[weekday]));
     setBlocks(body.blocks); setEnquiries(body.enquiries); setCurrent(body.current); setLoading(false);
   }, []);
@@ -60,8 +60,8 @@ export default function CallAvailabilityAdmin({ adminName }: { adminName: string
         <aside className="space-y-6">
           <section className="rounded-2xl border bg-white p-5 shadow-sm">
             <div className="border-l-4 border-l-[#1677FF] pl-3"><h2 className="font-extrabold">Call-button status</h2><p className={`mt-1 text-sm font-bold ${current?.available ? "text-emerald-700" : "text-red-700"}`}>{reasonLabels[current?.reason ?? ""] ?? "Status unavailable"}</p></div>
-            <label className="mt-4 block text-sm font-bold">Override<select value={overrideMode} onChange={(event) => setOverrideMode(event.target.value as "auto" | "on" | "off")} className="mt-1 h-11 w-full rounded-xl border bg-white px-3 font-normal"><option value="auto">Use weekly hours</option><option value="on">Force call buttons on</option><option value="off">Force call buttons off</option></select></label>
-            <p className="mt-2 text-xs leading-5 text-slate-500">Booked jobs and one-off blocked times always hide call buttons, even when forced on.</p>
+            <label className="mt-4 block text-sm font-bold">Override<select value={overrideMode} onChange={(event) => setOverrideMode(event.target.value === "off" ? "off" : "auto")} className="mt-1 h-11 w-full rounded-xl border bg-white px-3 font-normal"><option value="auto">Use weekly hours</option><option value="off">Turn call buttons off</option></select></label>
+            <p className="mt-2 text-xs leading-5 text-slate-500">Call buttons appear when weekly calling hours overlap with dispatch opening hours. Booked jobs and blocked times hide them.</p>
             <button type="button" disabled={saving} onClick={() => void action({ action: "settings", overrideMode })} className="mt-4 flex min-h-11 w-full items-center justify-center rounded-xl bg-[#1677FF] font-bold text-white">Save status</button>
           </section>
 

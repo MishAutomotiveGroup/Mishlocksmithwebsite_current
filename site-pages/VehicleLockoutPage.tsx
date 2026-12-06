@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Link } from "wouter";
 import { ArrowRight, Phone, CheckCircle, ChevronRight, MessageCircle } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
+import { CallLink } from "@/components/contact/CallAvailability";
 import OpenIndicator from "@/components/sections/OpenIndicator";
 import PhotoCollage from "@/components/sections/PhotoCollage";
 import { siteContent } from "@/content/siteContent";
@@ -154,7 +155,7 @@ export default function VehicleLockoutPage() {
             </div>
 
             {/* Primary CTA */}
-            <a
+            <CallLink
               href={phoneHref}
               onClick={() => trackCallClick("lockout-hero")}
               className="flex flex-col items-center justify-center w-full px-6 py-4 bg-[#1677FF] text-[#171C22] font-bold text-lg rounded-lg hover:bg-[#0D63DA] transition-colors min-h-[64px] mb-3"
@@ -167,7 +168,7 @@ export default function VehicleLockoutPage() {
               {hasPhone && (
                 <span className="text-[#171C22]/60 font-normal text-sm mt-0.5">{siteContent.business.phone}</span>
               )}
-            </a>
+            </CallLink>
 
             {/* Secondary CTA */}
             {siteContent.business.whatsappEnabled && (
@@ -221,13 +222,13 @@ export default function VehicleLockoutPage() {
                 For non-urgent questions, send us a WhatsApp message with your vehicle make, model, location and what has happened.
               </p>
               <div className="mx-auto flex max-w-xs flex-col gap-2">
-                <a
+                <CallLink
                   href={phoneHref}
                   onClick={() => trackCallClick("lockout-contact")}
                   className="inline-flex min-h-11 items-center justify-center gap-2 rounded bg-[#1677FF] px-5 py-2.5 text-sm font-bold text-[#171C22] transition-colors hover:bg-[#0D63DA]"
                 >
                   <Phone size={16} /> Call Now
-                </a>
+                </CallLink>
                 <a
                   href={nonUrgentWhatsAppHref}
                   onClick={() => trackWhatsAppClick("lockout-not-urgent")}
@@ -364,7 +365,7 @@ export default function VehicleLockoutPage() {
             <p className="text-white/65 text-sm leading-relaxed mb-7 max-w-md mx-auto">
               Call Mish Auto Locksmiths for an immediate quote and live ETA. Mobile vehicle entry across Surrey.
             </p>
-            <a
+            <CallLink
               href={phoneHref}
               onClick={() => trackCallClick("lockout-final")}
               className="inline-flex items-center justify-center gap-3 px-7 py-4 bg-[#1677FF] text-[#171C22] font-bold text-lg rounded hover:bg-[#0D63DA] transition-colors min-h-[56px] mb-6"
@@ -372,7 +373,7 @@ export default function VehicleLockoutPage() {
             >
               <Phone size={20} />
               {hasPhone ? `Call Now — ${siteContent.business.phone}` : "Call Now"}
-            </a>
+            </CallLink>
             <a href="#lockout-quote" className="mb-6 inline-flex min-h-14 items-center justify-center gap-3 rounded bg-[#1677FF] px-7 py-4 text-lg font-bold text-[#171C22] hover:bg-[#0D63DA]" data-testid="button-instant-quote-lockout-final">Get instant quote</a>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6">
               {["Estimated arrival time", "Clear quote before dispatch", "Immediate dispatch if available"].map(pt => (
