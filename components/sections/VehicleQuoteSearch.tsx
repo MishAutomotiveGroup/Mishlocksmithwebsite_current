@@ -1,13 +1,13 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { Check, Clock3, Loader2, MapPin, MessageCircle, Phone, Search } from "lucide-react";
+import { Check, Loader2, MessageCircle, Phone, Search } from "lucide-react";
 import { siteContent } from "@/content/siteContent";
 import { trackCallClick, trackWhatsAppClick } from "@/lib/analytics";
 import { InstantQuoteCard, VehicleEntryToggle } from "@/components/booking/InstantQuoteForm";
 import SearchableSelect from "@/components/vehicle-search/SearchableSelect";
 import ClosedQuoteNotice from "@/components/contact/ClosedQuoteNotice";
-import EmailEnquiryForm from "@/components/contact/EmailEnquiryForm";
-import { useCallAvailability } from "@/components/contact/CallAvailability";
+import { CallLink, useCallAvailability } from "@/components/contact/CallAvailability";
+import { formatLockoutPrice } from "@/lib/lockout-pricing";
 type VehicleRecordOption = {
   id: string;
   make: string;
@@ -16,42 +16,7 @@ type VehicleRecordOption = {
   yearTo: number | null;
   generation: string;
 };
-type QuoteOption = {
-  id: string;
-  keyType: "universal" | "aftermarket" | "oem" | "estimated_range";
-  priceStatus: "confirmed" | "estimated";
-  displayName: string;
-  priceMinPence: number | null;
-  priceMaxPence: number | null;
-  jobMinutesMin: number | null;
-  jobMinutesMax: number | null;
-  stockStatus: "in_stock" | "order_required" | "check_availability";
-  leadTime: string | null;
-  onlineBookingReady: boolean;
-  imagePath: string | null;
-};
-type OemKeyChoice = {
-  id: string;
-  displayName: string;
-  imagePath: string | null;
-  options: QuoteOption[];
-};
-type QuoteResult = {
-  status: "matched" | "estimated" | "manual_check" | "not_supported" | "not_found";
-  quoteReference: string | null;
-  serviceType: "spare_key" | "all_keys_lost";
-  vehicle: {
-    make: string;
-    model: string;
-    yearFrom: number;
-    yearTo: number | null;
-    generation: string;
-    workingKeyRequired: boolean | null;
-  };
-  options: QuoteOption[];
-  keyChoices: OemKeyChoice[];
-  fallbackOption: QuoteOption | null;
-};
+type QuoteResult = { pricePence: number | null; reference: string };
 type RegistrationVehicle = {
   registration: string;
   make: string;
@@ -85,29 +50,6 @@ function generationLabel(record: Pick<VehicleRecordOption, "yearFrom" | "yearTo"
       : String(record.yearFrom);
   return record.generation ? `${years} (${record.generation})` : years;
 }
-function formatPrice(minPence: number | null, maxPence: number | null) {
-  if (minPence === null && maxPence === null) return "Price confirmed before booking";
-  const min = minPence === null ? maxPence : minPence;
-  const max = maxPence === null ? minPence : maxPence;
-  if (min === null || max === null) return "Price confirmed before booking";
-  if (min === max) return `£${(min / 100).toFixed(min % 100 === 0 ? 0 : 2)}`;
-  return `£${(min / 100).toFixed(min % 100 === 0 ? 0 : 2)}–£${(max / 100).toFixed(max % 100 === 0 ? 0 : 2)}`;
-}
-function formatStock(option: QuoteOption) {
-  const leadTime =
-    option.leadTime?.toLowerCase() === "same day booking available"
-      ? "Same Day"
-      : option.leadTime === "Next Business Day (before 3:30pm)" ||
-          option.leadTime === "Next Business Day. Book Before 3pm. Excludes Bookings for Sunday."
-        ? "Next Business Day. Book before 3pm"
-        : option.leadTime === "Next Business Day (before 11am)"
-          ? "Next Business Day. Book before 11am"
-          : option.leadTime;
-  if (leadTime) return `Earliest booking: ${leadTime}`;
-  if (option.stockStatus === "in_stock") return "Normally in stock";
-  if (option.stockStatus === "order_required") return "Stock order required";
-  return "Availability checked before booking";
-}
 export default function VehicleQuoteSearch() {
   const callAvailable = useCallAvailability();
   const [records, setRecords] = useState<VehicleRecordOption[]>([]);
@@ -125,7 +67,7 @@ export default function VehicleQuoteSearch() {
   const [registrationCandidateIds, setRegistrationCandidateIds] = useState<string[] | null>(null);
   const [workingKey, setWorkingKey] = useState<"" | "yes" | "no">("");
   const [quoteResult, setQuoteResult] = useState<QuoteResult | null>(null);
-  const [selectedKeyChoiceId, setSelectedKeyChoiceId] = useState<string | null>(null);
+  const [location, setLocation] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -187,24 +129,24 @@ export default function VehicleQuoteSearch() {
     [visibleGenerations],
   );
   const selectedRecord = records.find((record) => record.id === recordId) ?? null;
-  const selectedKeyChoice = quoteResult?.keyChoices.find((choice) => choice.id === selectedKeyChoiceId) ?? null;
-  const customerNeedsManualKeyCheck = selectedKeyChoiceId === "none";
-  const activeOptions = customerNeedsManualKeyCheck
-    ? quoteResult?.fallbackOption
-      ? [quoteResult.fallbackOption]
-      : []
-    : (selectedKeyChoice?.options ?? quoteResult?.options ?? []);
-  const hasPricedOptions = Boolean(
-    quoteResult && (quoteResult.status === "matched" || quoteResult.status === "estimated") && activeOptions.length > 0,
-  );
   const showWorkingKeyQuestion = Boolean(selectedRecord) && (searchMode === "manual" || registrationConfirmed === true);
-  const whatsappMessage = quoteResult?.quoteReference
-    ? `Hi, I'd like to book my car key quote. Reference: ${quoteResult.quoteReference}`
-    : "Hi, I'd like to book a car key appointment.";
-  const whatsappUrl = `https://wa.me/${siteContent.business.whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`;
+  const canQuote = showWorkingKeyQuestion && Boolean(workingKey && location.trim());
+  const serviceLabel = workingKey === "yes" ? "Spare car key" : "All keys lost";
+  const vehicleLabel = selectedRecord
+    ? [selectedRecord.make, selectedRecord.model, generationLabel(selectedRecord)].join(" ")
+    : "";
+  const quotedPrice = quoteResult?.pricePence != null ? formatLockoutPrice(quoteResult.pricePence) : null;
+  const whatsappMessage = quoteResult ? [
+    "Hi, I'd like to discuss my car key quote.",
+    "Vehicle: " + vehicleLabel + (searchMode === "registration" && registration ? " (" + registration + ")" : ""),
+    "Service: " + serviceLabel,
+    "Location: " + location.trim(),
+    "Price: " + (quotedPrice ?? "To be confirmed"),
+    "Reference: " + quoteResult.reference,
+  ].join("\n") : "";
+
   function resetResult() {
     setQuoteResult(null);
-    setSelectedKeyChoiceId(null);
     setError("");
   }
   function switchToManualSearch() {
@@ -229,22 +171,21 @@ export default function VehicleQuoteSearch() {
     setRegistrationCandidateIds(null);
     resetResult();
   }
-  async function checkKeyOptions() {
-    if (!showWorkingKeyQuestion || !workingKey || loading) return;
+  async function calculateQuote() {
+    if (!canQuote || loading || quoteResult) return;
     setLoading(true);
     resetResult();
     try {
-      const response = await fetch("/api/vehicle-quote", {
+      const response = await fetch("/api/spare-key-quote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recordId, hasWorkingKey: workingKey === "yes" }),
+        body: JSON.stringify({ recordId, hasWorkingKey: workingKey === "yes", location: location.trim() }),
       });
       const result = (await response.json()) as QuoteResult & {
         error?: string;
       };
       if (!response.ok) throw new Error(result.error || "Quote lookup failed");
       setQuoteResult(result);
-      setSelectedKeyChoiceId(null);
     } catch (lookupError) {
       setError(lookupError instanceof Error ? lookupError.message : "We couldn't check this vehicle right now.");
     } finally {
@@ -323,7 +264,7 @@ export default function VehicleQuoteSearch() {
       theme="dark"
       service="Spare car key"
       headingId="spare-key-quote-heading"
-      description="Find your vehicle and tell us whether you have a working key to see your options."
+      description="Choose your vehicle, tell us if you have a working key, then enter its location to get a quote."
       testId="vehicle-quote-search"
     >
       {optionsLoading ? (
@@ -344,7 +285,7 @@ export default function VehicleQuoteSearch() {
           className="mt-6 space-y-5"
           onSubmit={(event) => {
             event.preventDefault();
-            void checkKeyOptions();
+            void calculateQuote();
           }}
         >
           <VehicleEntryToggle
@@ -569,6 +510,7 @@ export default function VehicleQuoteSearch() {
                       value={answer}
                       checked={workingKey === answer}
                       onChange={() => {
+                        setWorkingKey(answer);
                         resetResult();
                       }}
                       required
@@ -582,14 +524,34 @@ export default function VehicleQuoteSearch() {
               </div>
             </fieldset>
           )}
+          {showWorkingKeyQuestion && workingKey && (
+            <div>
+              <label htmlFor="spare-key-location" className="block text-sm font-bold">
+                Where is the vehicle?
+              </label>
+              <input
+                id="spare-key-location"
+                value={location}
+                onChange={(event) => {
+                  setLocation(event.target.value);
+                  resetResult();
+                }}
+                disabled={loading}
+                required
+                maxLength={200}
+                placeholder="Enter an address or postcode"
+                className="mt-2 h-11 w-full rounded-xl border border-slate-600 bg-slate-950 px-3 text-white placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-blue-400 disabled:opacity-60"
+              />
+            </div>
+          )}
           {!quoteResult && (
             <button
               type="submit"
-              disabled={!showWorkingKeyQuestion || !workingKey || loading}
+              disabled={!canQuote || loading}
               className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 font-extrabold text-white hover:bg-blue-500 disabled:opacity-50"
             >
               {loading && <Loader2 size={17} aria-hidden="true" className="animate-spin" />}
-              {loading ? "Finding available keys…" : "Calculate quote"}
+              {loading ? "Calculating your quote?" : "Calculate quote"}
             </button>
           )}
         </form>
@@ -600,217 +562,43 @@ export default function VehicleQuoteSearch() {
         </p>
       )}
       {quoteResult && (
-        <div className="mt-4 rounded-lg border border-blue-800 bg-slate-950 p-4 text-slate-100" role="status">
-          <p className="text-xs font-bold uppercase tracking-wider text-blue-300">
-            {quoteResult.status === "matched" && selectedKeyChoiceId === null
-              ? "OEM key check"
-              : quoteResult.status === "estimated" || customerNeedsManualKeyCheck
-                ? "Vehicle estimate"
-                : hasPricedOptions
-                  ? "Key options found"
-                  : "Vehicle found"}{" "}
-          </p>{" "}
-          <p className="mt-1 font-bold">
-            {quoteResult.vehicle.make} {quoteResult.vehicle.model} — {generationLabel(quoteResult.vehicle)}{" "}
-          </p>{" "}
-          {quoteResult.status === "matched" && selectedKeyChoiceId !== null ? (
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedKeyChoiceId(null);
-              }}
-              className="mt-2 text-xs font-bold text-blue-300 hover:underline"
-            >
-              ← Choose a different OEM key{" "}
-            </button>
-          ) : null}{" "}
-          {quoteResult.status === "matched" && selectedKeyChoiceId === null ? (
-            <div className="mt-4 space-y-3">
-              <p className="text-base font-extrabold text-slate-100">Choose the closest visual match to your key.</p>{" "}
-              <div className="grid gap-3 sm:grid-cols-2">
-                {quoteResult.keyChoices.map((choice) => (
-                  <button
-                    key={choice.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedKeyChoiceId(choice.id);
-                    }}
-                    className="overflow-hidden rounded-lg border border-slate-700 bg-slate-900 text-left transition hover:border-[#1677FF] hover:ring-2 hover:ring-[#1677FF]/20"
-                  >
-                    {choice.imagePath ? (
-                      <img
-                        src={choice.imagePath}
-                        alt={choice.displayName}
-                        className="h-40 w-full bg-white object-contain p-3"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="flex h-32 items-center justify-center bg-slate-800 px-4 text-center text-xs font-medium text-slate-400">
-                        OEM key photograph being added
-                      </div>
-                    )}{" "}
-                    <div className="flex items-center justify-between gap-3 bg-slate-800 p-3">
-                      <span className="text-sm font-bold text-slate-100">{choice.displayName}</span>{" "}
-                      <span className="text-xs font-bold text-blue-300">This one</span>{" "}
-                    </div>{" "}
-                  </button>
-                ))}{" "}
-              </div>{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedKeyChoiceId("none");
-                }}
-                className="w-full rounded-lg border border-slate-600 bg-slate-800 px-4 py-3 text-sm font-bold text-slate-100 transition hover:border-[#1677FF] hover:bg-blue-950"
-              >
-                My key doesn’t look like any of these / unsure{" "}
-              </button>{" "}
-            </div>
-          ) : hasPricedOptions && (quoteResult.status === "estimated" || customerNeedsManualKeyCheck) ? (
-            <div className="mt-4 rounded-xl border border-blue-800 bg-slate-900 p-4 text-center shadow-sm">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-300">Estimated price</p>{" "}
-              <p className="mt-1 text-3xl font-black tracking-tight text-slate-100">
-                {formatPrice(activeOptions[0].priceMinPence, activeOptions[0].priceMaxPence)}{" "}
-              </p>{" "}
-              <p className="mt-4 text-base font-extrabold text-slate-100">Quick key check needed</p>{" "}
-              <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-slate-300">
-                {customerNeedsManualKeyCheck
-                  ? "Your key did not match the pictured options. Message us on WhatsApp or send an email enquiry and we’ll confirm the correct key type."
-                  : "Message us on WhatsApp or send an email enquiry so we can confirm the key type required."}{" "}
-              </p>{" "}
-            </div>
-          ) : hasPricedOptions ? (
-            <div className="mt-3 space-y-3">
-              <p className="text-xs font-semibold text-slate-300">
-                {activeOptions.length > 1
-                  ? "Choose a key and book it directly below."
-                  : "This is the matching key option for your vehicle."}{" "}
-              </p>{" "}
-              {activeOptions.map((option) => {
-                const bookableOnline =
-                  option.priceStatus === "confirmed" &&
-                  option.priceMinPence !== null &&
-                  option.priceMinPence === option.priceMaxPence &&
-                  Boolean(option.leadTime) &&
-                  option.onlineBookingReady &&
-                  Boolean(option.jobMinutesMax);
-                const bookingUrl = `/book-online?${new URLSearchParams({ recordId: option.id.split(":")[0], keyType: option.keyType, serviceType: quoteResult.serviceType === "all_keys_lost" ? "akl" : "add_key", keyName: option.displayName, pricePence: String(option.priceMinPence ?? ""), vehicle: `${quoteResult.vehicle.make} ${quoteResult.vehicle.model} — ${generationLabel(quoteResult.vehicle)}`, registration, reference: quoteResult.quoteReference ?? "" }).toString()}`;
-                return (
-                  <article
-                    key={option.id}
-                    className="w-full overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-sm"
-                  >
-                    {option.imagePath ? (
-                      <img
-                        src={option.imagePath}
-                        alt={`${option.displayName} car key`}
-                        className="h-40 w-full bg-white object-contain p-3"
-                        loading="lazy"
-                      />
-                    ) : option.priceStatus === "confirmed" ? (
-                      <div className="flex h-28 items-center justify-center bg-slate-800 px-4 text-center text-xs font-medium text-slate-400">
-                        Key photograph being added
-                      </div>
-                    ) : null}{" "}
-                    <div className="bg-slate-800 p-4">
-                      <div className="flex items-center justify-between gap-3">
-                        <h3 className="whitespace-nowrap font-bold text-slate-100">
-                          {option.keyType === "aftermarket"
-                            ? "Aftermarket key"
-                            : option.keyType === "oem"
-                              ? "Genuine OEM key"
-                              : "Universal key"}{" "}
-                        </h3>{" "}
-                      </div>{" "}
-                      <div className="mt-3 flex items-center justify-between gap-3">
-                        <p className="shrink-0 text-xl font-bold text-slate-100">
-                          {formatPrice(option.priceMinPence, option.priceMaxPence)}
-                        </p>{" "}
-                        <p className="max-w-[12rem] text-right text-[10px] font-semibold leading-4 text-slate-300">
-                          (price includes cutting and programming at your location){" "}
-                        </p>{" "}
-                      </div>{" "}
-                      <div className="mt-3 grid gap-2 text-xs text-slate-300">
-                        <span className="flex items-center gap-2">
-                          <Clock3 size={14} className="text-blue-300" /> {formatStock(option)}
-                        </span>{" "}
-                        <span className="flex items-center gap-2">
-                          <MapPin size={14} className="text-blue-300" /> All inclusive price - mobile service
-                        </span>{" "}
-                      </div>{" "}
-                    </div>{" "}
-                    <div className="space-y-2 p-3 sm:p-4">
-                      {bookableOnline ? (
-                        <a
-                          href={bookingUrl}
-                          className="flex min-h-12 w-full items-center justify-center rounded-lg bg-[#1677FF] px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#0D63DA]"
-                        >
-                          Book now{" "}
-                        </a>
-                      ) : (
-                        <p className="py-2 text-center text-sm font-semibold text-slate-100">
-                          Contact us below to check availability
-                        </p>
-                      )}{" "}
-                    </div>{" "}
-                  </article>
-                );
-              })}{" "}
-            </div>
-          ) : quoteResult.status === "not_supported" ? (
-            <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4 text-center">
-              <p className="text-base font-extrabold text-slate-100">
-                We don’t currently cover this particular vehicle
-              </p>{" "}
-              <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-slate-300">
-                The required key, programming equipment or PIN-code route is not fully available. Message us with
-                reference <strong className="text-slate-100">{quoteResult.quoteReference}</strong> if you would like us
-                to check it manually.{" "}
-              </p>{" "}
-            </div>
-          ) : (
-            <div className="mt-4 rounded-xl border border-blue-800 bg-slate-900 p-4 text-center">
-              <p className="text-base font-extrabold text-slate-100">Quick key check needed</p>{" "}
-              <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-slate-300">
-                Send us reference <strong className="text-slate-100">{quoteResult.quoteReference}</strong> and we’ll
-                confirm the available key and price.{" "}
-              </p>{" "}
-            </div>
-          )}{" "}
-          {hasPricedOptions && quoteResult.quoteReference ? (
-            <p className="mt-3 text-center text-sm font-semibold text-slate-300">
-              Quote reference{" "}
-              <strong className="ml-1 text-lg font-extrabold text-slate-100">{quoteResult.quoteReference}</strong>{" "}
-            </p>
-          ) : null}{" "}
-        </div>
-      )}{" "}
-      {quoteResult ? (
-        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2" data-testid="quote-contact-actions">
-          <ClosedQuoteNotice className="rounded-md border border-blue-800 bg-blue-950 p-3 text-sm text-blue-200 sm:col-span-2" />{" "}
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => trackWhatsAppClick("vehicle-search-result")}
-            className="flex min-h-11 items-center justify-center gap-2 rounded-md bg-[#25D366] px-3 py-2.5 text-sm font-extrabold text-slate-950 hover:bg-[#20BD5A]"
-          >
-            <MessageCircle size={16} /> WhatsApp us
-            {quoteResult.quoteReference ? ` · Ref ${quoteResult.quoteReference}` : ""}{" "}
-          </a>{" "}
-          <EmailEnquiryForm quoteReference={quoteResult.quoteReference} sourcePage="vehicle-search" />{" "}
-          {callAvailable ? (
-            <a
-              href={`tel:${siteContent.business.phoneE164}`}
+        <div className="mt-4 space-y-4 rounded-xl border border-blue-800 bg-slate-950 p-4 text-slate-100">
+          <div role="status" className="space-y-1">
+            <p className="text-sm font-semibold">{vehicleLabel}</p>
+            <p className="text-sm text-slate-300">{location.trim()}</p>
+            <dl className="pt-2">
+              <dt className="text-sm font-bold text-blue-300">{serviceLabel}</dt>
+              <dd className={quotedPrice ? "text-3xl font-black text-blue-300" : "text-sm text-slate-300"}>
+                {quotedPrice ?? "Contact us to confirm the price for your vehicle."}
+              </dd>
+            </dl>
+          </div>
+          <div className="space-y-2 border-t border-slate-700 pt-4" data-testid="quote-contact-actions">
+            <ClosedQuoteNotice className="rounded-lg border border-red-500 bg-red-950/50 p-3 text-sm text-slate-100" />
+            {callAvailable && quotedPrice && <p className="text-lg font-bold">Please call to confirm your booking</p>}
+            {callAvailable && <p className="text-sm text-slate-300">Have your reference number and location ready when you call.</p>}
+            <p className="text-center text-sm">Reference number <strong className="ml-1 text-lg">{quoteResult.reference}</strong></p>
+            <CallLink
+              href={"tel:" + siteContent.business.phoneE164}
               onClick={() => trackCallClick("vehicle-search-result")}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-md border border-slate-600 bg-slate-800 px-3 py-2.5 text-sm font-bold text-slate-100 hover:bg-slate-800 sm:col-span-2"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1677FF] px-4 text-sm font-bold text-white hover:bg-[#0D63DA]"
             >
-              <Phone size={16} /> Call us
-              {quoteResult.quoteReference ? ` · Ref ${quoteResult.quoteReference}` : ""}{" "}
-            </a>
-          ) : null}{" "}
+              <Phone size={17} aria-hidden="true" /> {quotedPrice ? "Call to confirm" : "Call for a quote"}
+            </CallLink>
+            {siteContent.business.whatsappEnabled && siteContent.business.whatsappNumber && (
+              <a
+                href={"https://wa.me/" + siteContent.business.whatsappNumber + "?text=" + encodeURIComponent(whatsappMessage)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackWhatsAppClick("vehicle-search-result")}
+                className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#25D366] px-4 text-center text-sm font-bold text-slate-950 hover:bg-[#20BD5A]"
+              >
+                <MessageCircle size={17} aria-hidden="true" /> Message us on WhatsApp
+              </a>
+            )}
+          </div>
         </div>
-      ) : null}{" "}
+      )}
     </InstantQuoteCard>
   );
 }

@@ -17,7 +17,7 @@ const phoneHref = `tel:${siteContent.business.phoneE164}`;
 const pageFaqs = [
   {
     q: "Do I need a working key?",
-    a: "For spare key jobs, yes, a working key is normally required. If you have lost all keys, call us first so we can confirm whether we can help.",
+    a: "Choose Yes for a spare key or No if you’ve lost all your keys. We’ll confirm availability before you book.",
   },
   {
     q: "Can you make remote keys?",
@@ -101,11 +101,11 @@ export default function SpareCarKeyPage() {
       <LocksmithSteps
         title="What Happens Next"
         steps={[
-          { title: "Send Your Vehicle Details", desc: "Enter your registration or choose your vehicle by make, model and year." },
-          { title: "Check Compatibility and Price", desc: "We check whether we can supply and programme a suitable key and confirm the price before booking." },
+          { title: "Enter Your Vehicle Details", desc: "Enter your registration or choose your vehicle by make, model and year." },
+          { title: "Calculate Your Quote", desc: "Tell us whether you have a working key and where the vehicle is located to see your price." },
           { title: "Book a Mobile Appointment", desc: "We arrange a convenient time and location to cut and programme your key." },
         ]}
-        note="A working key is required for most spare key jobs. We'll confirm the requirements for your vehicle."
+        note="We’ll confirm key availability and coverage for your location before you book."
       />
 
       <ServiceCoverageSection
