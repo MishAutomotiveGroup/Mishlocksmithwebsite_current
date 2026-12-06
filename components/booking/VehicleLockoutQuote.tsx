@@ -565,7 +565,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                 </dl>
               </div>
               <div className="space-y-2 border-t border-blue-200 pt-4">
-                <ClosedQuoteNotice className="rounded-lg bg-white/80 p-3 text-sm text-blue-950" />
+                <ClosedQuoteNotice className="rounded-lg border border-red-600 bg-white/80 p-3 text-sm text-blue-950 [&>strong]:text-red-700" />
                 {callAvailable && hasQuotedPrice ? <p className="text-lg font-bold">Please call to confirm your booking</p> : null}
                 {callAvailable ? <p className="text-sm font-semibold">Have your reference number ready when you call.</p> : null}
                 <p className="text-center text-sm">Reference number <strong className="ml-1 text-lg">{quote.reference}</strong></p>
