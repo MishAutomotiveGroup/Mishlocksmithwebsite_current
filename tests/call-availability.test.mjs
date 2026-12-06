@@ -5,6 +5,7 @@ import test from "node:test";
 import vm from "node:vm";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { Router } from "wouter";
 import ts from "typescript";
 
 const require = createRequire(import.meta.url);
@@ -63,18 +64,30 @@ test("distinguishes temporarily unavailable calls from being outside opening hou
   assert.equal((await availability({ blocks: [{}] })(withinHours)).reason, "blocked");
 });
 
-test("the mobile sticky bar always offers a Services quote and switches the contact action", () => {
+test("the mobile sticky bar always offers a quote on the relevant service page and switches the contact action", () => {
   for (const available of [true, false]) {
+    const callAvailability = { useCallAvailability: () => available };
     const { default: StickyCallBar } = loadModule("components/layout/StickyCallBar.tsx", {
-      "@/components/contact/CallAvailability": { useCallAvailability: () => available },
+      "@/components/contact/CallAvailability": callAvailability,
+      "@/components/sections/InstantQuoteLink": loadModule("components/sections/InstantQuoteLink.tsx", {
+        "@/components/contact/CallAvailability": callAvailability,
+      }),
       "@/content/siteContent": { siteContent: { business: { phone: "+44 1234567890", whatsappEnabled: true, whatsappNumber: "441234567890" } } },
       "@/lib/analytics": {},
     });
-    const rendered = renderToStaticMarkup(createElement(StickyCallBar, {
+    for (const [page, destination] of [
+      ["/", "/services"],
+      ["/services", "/services"],
+      ["/vehicle-lockout", "/vehicle-lockout"],
+      ["/spare-car-key", "/spare-car-key"],
+    ]) {
+      const rendered = renderToStaticMarkup(createElement(Router, { ssrPath: page }, createElement(StickyCallBar)));
+      assert.match(rendered, new RegExp(`<a(?=[^>]* data-testid="button-instant-quote-sticky")(?=[^>]* href="${destination}")[^>]*>.*Instant Quote</a>`));
+    }
+    const rendered = renderToStaticMarkup(createElement(Router, { ssrPath: "/" }, createElement(StickyCallBar, {
       whatsappHref: "https://wa.me/441234567890?text=Spare%20key",
-    }));
+    })));
 
-    assert.match(rendered, /href="\/services"[^>]*data-testid="button-instant-quote-sticky"[^>]*>.*Instant Quote<\/a>/);
     if (available) {
       assert.match(rendered, /href="tel:\+441234567890"[^>]*>.*Call Now<\/a>/);
       assert.doesNotMatch(rendered, /href="https:\/\/wa\.me\//);
@@ -83,6 +96,15 @@ test("the mobile sticky bar always offers a Services quote and switches the cont
       assert.doesNotMatch(rendered, /href="tel:/);
     }
   }
+});
+
+test("the homepage instant-quote choices link directly to the two service pages", () => {
+  const { default: HomeInstantQuote } = loadModule("components/sections/HomeInstantQuote.tsx", {
+    "@/lib/analytics": {},
+  });
+  const rendered = renderToStaticMarkup(createElement(Router, { ssrPath: "/" }, createElement(HomeInstantQuote)));
+  assert.match(rendered, /<a[^>]*href="\/vehicle-lockout"[^>]*>.*?Vehicle lockout.*?<\/a>/);
+  assert.match(rendered, /<a[^>]*href="\/spare-car-key"[^>]*>.*?Spare or replacement key.*?<\/a>/);
 });
 
 test("closed quote notice offers a WhatsApp reply tomorrow and the call link renders nothing", () => {

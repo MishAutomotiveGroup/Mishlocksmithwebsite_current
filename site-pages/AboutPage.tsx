@@ -153,7 +153,7 @@ export default function AboutPage() {
                   "Keys locked inside the vehicle",
                   "Lost access to the vehicle",
                   "Clear quote before travel",
-                  "Live ETA before dispatch",
+                  "Clear ETA before dispatch",
                 ].map(item => (
                   <li key={item} className="flex items-start gap-2 text-sm text-[#171C22]/70">
                     <CheckCircle size={13} className="text-[#1677FF] shrink-0 mt-[2px]" />

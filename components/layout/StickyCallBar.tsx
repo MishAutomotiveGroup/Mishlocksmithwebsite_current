@@ -1,4 +1,5 @@
 import { Phone, MessageCircle, Search } from "lucide-react";
+import { QuotePageLink } from "@/components/sections/InstantQuoteLink";
 import { siteContent } from "@/content/siteContent";
 import { trackCallClick, trackWhatsAppClick } from "@/lib/analytics";
 import { useCallAvailability } from "@/components/contact/CallAvailability";
@@ -55,14 +56,13 @@ export default function StickyCallBar({ whatsappHref }: StickyCallBarProps) {
             WhatsApp
           </a>
         )}
-        <a
-          href="/services"
+        <QuotePageLink
           className={`${actionClassName} ${callAvailable ? secondaryClassName : primaryClassName}`}
           data-testid="button-instant-quote-sticky"
         >
           <Search size={18} aria-hidden="true" />
           Instant Quote
-        </a>
+        </QuotePageLink>
       </div>
     </div>
   );

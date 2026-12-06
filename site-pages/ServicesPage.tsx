@@ -20,7 +20,7 @@ const whatsappHref = `${waBase}?text=${servicesMsg}`;
 const lockoutTicks = [
   "Exact quote confirmed before travel",
   "No hidden call-out fees",
-  "Live ETA before dispatch",
+  "Clear ETA before dispatch",
 ];
 
 const spareKeyTicks = [

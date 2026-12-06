@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { QuotePageLink } from "@/components/sections/InstantQuoteLink";
 import { Link, useLocation } from "wouter";
 import { Menu, X, Phone, Search } from "lucide-react";
 import { siteContent } from "@/content/siteContent";
@@ -86,7 +87,7 @@ export default function SiteHeader() {
             data-testid="button-call-header"
           >
             <Phone size={22} className="text-[#171C22]" />
-          </a> : <a href="/#instant-quote" className="md:hidden flex items-center justify-center w-11 h-11 bg-[#1677FF] rounded-lg hover:bg-[#0D63DA] active:scale-95 transition-all shrink-0" aria-label="Get an instant quote"><Search size={21} className="text-[#171C22]" /></a>}
+          </a> : <QuotePageLink className="md:hidden flex items-center justify-center w-11 h-11 bg-[#1677FF] rounded-lg hover:bg-[#0D63DA] active:scale-95 transition-all shrink-0" aria-label="Get an instant quote"><Search size={21} className="text-[#171C22]" /></QuotePageLink>}
 
           {/* Call — desktop: pill with number */}
           {callAvailable ? <a
@@ -98,7 +99,7 @@ export default function SiteHeader() {
           >
             <Phone size={16} />
             Call Now — {phone}
-          </a> : <a href="/#instant-quote" className="hidden md:inline-flex items-center gap-2 px-4 py-2.5 bg-[#1677FF] rounded-lg hover:bg-[#0D63DA] text-[#171C22] font-bold text-sm shrink-0"><Search size={16} />Instant quote</a>}
+          </a> : <QuotePageLink className="hidden md:inline-flex items-center gap-2 px-4 py-2.5 bg-[#1677FF] rounded-lg hover:bg-[#0D63DA] text-[#171C22] font-bold text-sm shrink-0"><Search size={16} />Instant quote</QuotePageLink>}
 
           {/* Hamburger */}
           <button

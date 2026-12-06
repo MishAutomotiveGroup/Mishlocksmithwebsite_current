@@ -133,7 +133,7 @@ export default function PricingPage() {
               <div className="flex flex-col gap-2 mb-6">
                 {[
                   "No hidden call-out fee",
-                  "Live ETA before dispatch",
+                  "Clear ETA before dispatch",
                   "Damage-free entry methods where possible",
                 ].map(point => (
                   <div key={point} className="flex items-start gap-2">

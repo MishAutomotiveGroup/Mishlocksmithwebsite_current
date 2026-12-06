@@ -76,7 +76,7 @@ export default function HomePage() {
       meta={{
         title: "Car Locksmith in Guildford & Surrey | Mish Auto Locksmiths",
         description:
-          "Locked out, need a spare car key or lost all your keys? Mobile car locksmith services across Guildford and surrounding Surrey. Call for availability, a clear price and a live ETA.",
+          "Locked out, need a spare car key or lost all your keys? Mobile car locksmith services across Guildford and surrounding Surrey. Call for availability, a clear price and a clear ETA.",
         canonical: `${siteContent.seo.siteUrl}/`,
         ogTitle: "Car Locksmith in Guildford & Surrey | Mish Auto Locksmiths",
         ogDescription:
@@ -92,7 +92,7 @@ export default function HomePage() {
             Mobile Auto Locksmith<br className="hidden sm:block" /> Across Surrey
           </h1>
           <p className="text-white/75 text-base sm:text-lg leading-snug mb-2 max-w-lg mx-auto">
-            Locked out or need a spare car key? Call now for a clear quote and live ETA.
+            Locked out or need a spare car key? Call now for a clear quote and a clear ETA.
           </p>
           <p className="mb-7 text-sm font-semibold text-[#1677FF]">
             Clear quotes confirmed before we travel
@@ -124,61 +124,6 @@ export default function HomePage() {
 
       <HomeInstantQuote />
 
-      {/* ── CHOOSE YOUR SERVICE ───────────────────────────────────────────── */}
-      <section id="services" className="bg-white py-12 px-4 scroll-mt-16" data-testid="section-service-selector">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-xl sm:text-2xl font-bold text-[#171C22] mb-2 text-center">
-            Choose the Service You Need
-          </h2>
-          <p className="text-[#171C22]/55 text-sm text-center mb-8">
-            We'll confirm availability, price and ETA before we travel.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-            {/* Card 1 — Vehicle Lockout */}
-            <div
-              className="bg-[#F4F6F8] border border-[#171C22]/15 rounded-xl p-7 flex flex-col"
-              data-testid="service-card-lockout"
-            >
-              <h3 className="font-bold text-[#171C22] text-lg mb-1">Vehicle Lockout</h3>
-              <p className="text-sm text-[#171C22]/60 leading-relaxed mb-6 flex-1">
-                Fast, non-destructive vehicle entry across Surrey.
-              </p>
-              <Link
-                href="/vehicle-lockout"
-                onClick={() => trackEvent("homepage_lockout_card_click")}
-                className="flex items-center justify-center gap-2 w-full px-4 py-3.5 bg-[#171C22] text-white font-semibold text-sm rounded hover:bg-[#171C22] transition-colors min-h-[48px]"
-                data-testid="button-lockout-card"
-              >
-                Vehicle Lockout Service
-                <ChevronRight size={15} />
-              </Link>
-            </div>
-
-            {/* Card 2 — Spare Car Key */}
-            <div
-              className="bg-[#F4F6F8] border border-[#171C22]/15 rounded-xl p-7 flex flex-col"
-              data-testid="service-card-spare-key"
-            >
-              <h3 className="font-bold text-[#171C22] text-lg mb-1">Spare Car Keys</h3>
-              <p className="text-sm text-[#171C22]/60 leading-relaxed mb-6 flex-1">
-                Working key required for most vehicles. Exact quote confirmed before booking.
-              </p>
-              <Link
-                href="/spare-car-key"
-                onClick={() => trackEvent("homepage_spare_key_card_click")}
-                className="flex items-center justify-center gap-2 w-full px-4 py-3.5 bg-[#171C22] text-white font-semibold text-sm rounded hover:bg-[#171C22] transition-colors min-h-[48px]"
-                data-testid="button-spare-key-card"
-              >
-                Spare Car Key Service
-                <ChevronRight size={15} />
-              </Link>
-            </div>
-
-          </div>
-        </div>
-      </section>
-
       {/* ── WHY CHOOSE US ─────────────────────────────────────────────────── */}
       <section className="bg-[#EAF3FF] py-12 px-4" data-testid="section-why-us">
         <div className="max-w-4xl mx-auto">
@@ -190,7 +135,7 @@ export default function HomePage() {
               "Clear pricing before travel",
               "Mobile across Surrey",
               "No hidden call-out fee",
-              "Live ETA before we travel",
+              "Clear ETA before we travel",
               "Damage-free vehicle entry",
               "Compatibility checked before booking",
             ].map(point => (
@@ -249,7 +194,7 @@ export default function HomePage() {
             We provide mobile car locksmith help throughout Surrey, including Guildford, Woking, Godalming, Farnham, Camberley, Epsom and nearby locations.
           </p>
           <p className="text-[#171C22]/60 text-sm leading-relaxed mb-7 max-w-xl">
-            Don't see your area listed? Call with your postcode and we'll confirm availability and a live ETA before we set off.
+            Don't see your area listed? Call with your postcode and we'll confirm availability and a clear ETA before we set off.
           </p>
           <Link
             href="/areas-we-cover"
@@ -292,7 +237,7 @@ export default function HomePage() {
             Need Car Locksmith Help?
           </h2>
           <p className="text-white/70 text-base mb-8 max-w-lg mx-auto leading-relaxed">
-            Call now with your location and vehicle details. We will confirm availability, price and a live ETA before we set off.
+            Call now with your location and vehicle details. We will confirm availability, price and a clear ETA before we set off.
           </p>
           <CallLink
             href={phoneHref}

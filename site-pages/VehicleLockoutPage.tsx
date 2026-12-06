@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { QuotePageLink } from "@/components/sections/InstantQuoteLink";
 import { Link } from "wouter";
 import { ArrowRight, Phone, CheckCircle, ChevronRight, MessageCircle } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
@@ -71,7 +72,7 @@ export default function VehicleLockoutPage() {
       meta={{
         title: "Car Lockout Surrey | Mobile Vehicle Entry Guildford",
         description:
-          "Locked out of your car in Surrey? Mish Auto Locksmiths provides mobile vehicle entry across Guildford and surrounding areas. Call for an immediate quote and live ETA.",
+          "Locked out of your car in Surrey? Mish Auto Locksmiths provides mobile vehicle entry across Guildford and surrounding areas. Call for an immediate quote and a clear ETA.",
         canonical: `${siteContent.seo.siteUrl}/vehicle-lockout`,
         ogTitle: "Car Lockout Surrey — Mish Auto Locksmiths",
         ogDescription:
@@ -130,7 +131,7 @@ export default function VehicleLockoutPage() {
                 <div className="flex flex-col gap-[6.5px] mb-4">
                   {([
                     ["Immediate non-destructive\nvehicle entry", <>Immediate non-destructive<br />vehicle entry</>],
-                    ["Live ETA before we travel", "Live ETA before we travel"],
+                    ["Clear ETA before we travel", "Clear ETA before we travel"],
                     ["Local mobile auto locksmith", "Local mobile auto locksmith"],
                   ] as [string, React.ReactNode][]).map(([key, label]) => (
                     <span key={key} className="inline-flex items-start gap-1.5 text-[11px] text-white/80">
@@ -365,7 +366,7 @@ export default function VehicleLockoutPage() {
           <div className="bg-[#171C22] rounded-xl p-7 sm:p-9 text-center">
             <h2 className="text-2xl font-bold text-white mb-3">Locked Out Now?</h2>
             <p className="text-white/65 text-sm leading-relaxed mb-7 max-w-md mx-auto">
-              Call Mish Auto Locksmiths for an immediate quote and live ETA. Mobile vehicle entry across Surrey.
+              Call Mish Auto Locksmiths for an immediate quote and a clear ETA. Mobile vehicle entry across Surrey.
             </p>
             <CallLink
               href={phoneHref}
@@ -376,7 +377,7 @@ export default function VehicleLockoutPage() {
               <Phone size={20} />
               {hasPhone ? `Call Now — ${siteContent.business.phone}` : "Call Now"}
             </CallLink>
-            <a href="#lockout-quote" className="mb-6 inline-flex min-h-14 items-center justify-center gap-3 rounded bg-[#1677FF] px-7 py-4 text-lg font-bold text-[#171C22] hover:bg-[#0D63DA]" data-testid="button-instant-quote-lockout-final">Get instant quote</a>
+            <QuotePageLink className="mb-6 inline-flex min-h-14 items-center justify-center gap-3 rounded bg-[#1677FF] px-7 py-4 text-lg font-bold text-[#171C22] hover:bg-[#0D63DA]" data-testid="button-instant-quote-lockout-final">Get instant quote</QuotePageLink>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6">
               {["Estimated arrival time", "Clear quote before dispatch", "Immediate dispatch if available"].map(pt => (
                 <span key={pt} className="inline-flex items-center gap-1.5 text-xs text-white/55">
