@@ -4,6 +4,8 @@ import {
   Phone, CheckCircle, ChevronRight, MessageCircle,
 } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
+import ServiceCoverageSection from "@/components/sections/ServiceCoverageSection";
+import LockoutCoverageCheck from "@/components/booking/LockoutCoverageCheck";
 import { CallLink } from "@/components/contact/CallAvailability";
 import StickyCallBar from "@/components/layout/StickyCallBar";
 import AvailabilityIndicator from "@/components/sections/AvailabilityIndicator";
@@ -15,7 +17,6 @@ import InstantQuoteLink from "@/components/sections/InstantQuoteLink";
 
 const hasPhone = siteContent.business.phone !== "PHONE_NUMBER_PLACEHOLDER";
 const phoneHref = `tel:${siteContent.business.phoneE164}`;
-const coverageAreas = siteContent.business.coverageAreas;
 
 const pageFaqs = [
   {
@@ -132,7 +133,9 @@ export default function SpareCarKeyPage() {
               </div>
             </div>
 
-            <VehicleQuoteSearch />
+            <div id="spare-key-quote" className="scroll-mt-24">
+              <VehicleQuoteSearch />
+            </div>
 
             {/* Opening hours sit directly beneath the instant-quote form. */}
             <div className="flex justify-center mb-5">
@@ -300,31 +303,12 @@ export default function SpareCarKeyPage() {
       </section>
 
       {/* ── COVERAGE ──────────────────────────────────────────────────────── */}
-      <section className="py-12 px-4 bg-white" data-testid="section-coverage">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-bold text-[#171C22] mb-3">
-            Mobile Spare Key Service Across Surrey
-          </h2>
-          <p className="text-[#171C22]/65 mb-6 text-sm leading-relaxed max-w-xl">
-            Based in Guildford, we provide mobile spare car key services across Surrey and nearby areas. Send your location and vehicle details and we'll confirm availability.
-          </p>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#171C22]/40 mb-3">Some of the areas we cover</p>
-          <div className="flex flex-wrap gap-2 mb-4">
-            {coverageAreas.map(area => (
-              <span key={area} className="px-3 py-1.5 bg-[#F4F6F8] border border-[#171C22]/15 rounded text-sm text-[#171C22] font-medium">
-                {area}
-              </span>
-            ))}
-          </div>
-          <p className="text-sm text-[#171C22]/60 mb-6">Don't see your area listed? Contact us and we'll check availability.</p>
-          <Link
-            href="/areas-we-cover"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#171C22] border border-[#171C22]/20 rounded px-5 py-2.5 hover:border-[#171C22]/50 transition-colors min-h-[44px]"
-          >
-            See Areas We Cover <ChevronRight size={15} />
-          </Link>
-        </div>
-      </section>
+      <ServiceCoverageSection
+        title="Mobile Spare Key Service Across Surrey"
+        description="Based in Guildford, we provide mobile spare car key services across Surrey and nearby areas. Send your location and vehicle details and we'll confirm availability."
+      >
+        <LockoutCoverageCheck phoneHref={phoneHref} quoteHref="#spare-key-quote" />
+      </ServiceCoverageSection>
 
       {/* ── WHY CHOOSE US ─────────────────────────────────────────────────── */}
       <section className="py-12 px-4 bg-[#F4F6F8]" data-testid="section-why-choose-us">

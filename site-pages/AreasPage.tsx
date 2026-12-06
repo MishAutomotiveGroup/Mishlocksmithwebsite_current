@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ChevronRight, Phone } from "lucide-react";
 import { Link } from "wouter";
 import PageLayout from "@/components/layout/PageLayout";
+import LockoutCoverageCheck from "@/components/booking/LockoutCoverageCheck";
 import { CallLink } from "@/components/contact/CallAvailability";
 import { siteContent } from "@/content/siteContent";
 import { trackCallClick } from "@/lib/analytics";
@@ -116,11 +117,7 @@ export default function AreasPage() {
             ))}
           </div>
 
-          <div className="bg-[#171C22]/5 border border-[#171C22]/10 rounded-lg p-5 max-w-2xl">
-            <p className="text-sm text-[#171C22]/80 leading-relaxed">
-              Not sure if we cover your area? Call us anyway. We'll tell you straight away if we can help, confirm the price, and give you a realistic arrival time.
-            </p>
-          </div>
+          <LockoutCoverageCheck phoneHref={phoneHref} quoteHref="/services" />
         </div>
       </section>
 

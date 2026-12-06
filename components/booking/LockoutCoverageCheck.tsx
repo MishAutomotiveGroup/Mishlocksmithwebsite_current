@@ -6,10 +6,14 @@ import LockoutLocationField from "@/components/booking/LockoutLocationField";
 import { useCallAvailability } from "@/components/contact/CallAvailability";
 import { fetchLockoutCoverage, LOCKOUT_COVERAGE_UNAVAILABLE, OUTSIDE_LOCKOUT_AREA, type LockoutCoverageResult, type LockoutPlaceSelection, type LockoutQuoteLocation } from "@/lib/lockout-coverage";
 
-export default function LockoutCoverageCheck({ phoneHref, onGetQuote }: {
-  phoneHref: string;
-  onGetQuote: (location: LockoutQuoteLocation) => void;
-}) {
+const quoteClassName = "mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1677FF] px-4 text-sm font-bold text-[#171C22] transition-colors hover:bg-[#0D63DA]";
+const quoteLabel = <>Get a quote now <ChevronRight size={16} aria-hidden="true" /></>;
+
+type QuoteAction =
+  | { quoteHref: string; onGetQuote?: never }
+  | { quoteHref?: never; onGetQuote: (location: LockoutQuoteLocation) => void };
+
+export default function LockoutCoverageCheck({ phoneHref, quoteHref, onGetQuote }: { phoneHref: string } & QuoteAction) {
   const callAvailable = useCallAvailability();
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -61,11 +65,13 @@ export default function LockoutCoverageCheck({ phoneHref, onGetQuote }: {
           </div>
         )}
       </div>
-      {result?.covered && (
-        <button type="button" onClick={() => onGetQuote(result.location)} className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1677FF] px-4 text-sm font-bold text-[#171C22] transition-colors hover:bg-[#0D63DA]">
-          Get a quote now <ChevronRight size={16} aria-hidden="true" />
+      {result?.covered && (onGetQuote ? (
+        <button type="button" onClick={() => onGetQuote(result.location)} className={quoteClassName}>
+          {quoteLabel}
         </button>
-      )}
+      ) : (
+        <a href={quoteHref} className={quoteClassName}>{quoteLabel}</a>
+      ))}
     </div>
   );
 }

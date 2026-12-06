@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { Phone, ChevronRight, CheckCircle } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
+import ServiceCoverageSection from "@/components/sections/ServiceCoverageSection";
+import LockoutCoverageCheck from "@/components/booking/LockoutCoverageCheck";
 import { CallLink } from "@/components/contact/CallAvailability";
 import AvailabilityIndicator from "@/components/sections/AvailabilityIndicator";
 import PhotoCollage from "@/components/sections/PhotoCollage";
@@ -185,27 +187,13 @@ export default function HomePage() {
       </section>
 
       {/* ── SERVICE AREA ──────────────────────────────────────────────────── */}
-      <section className="bg-[#F4F6F8] py-14 px-4" data-testid="section-coverage">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-bold text-[#171C22] mb-3">
-            Based in Guildford, Serving Surrey
-          </h2>
-          <p className="text-[#171C22]/70 text-base leading-relaxed mb-3 max-w-xl">
-            We provide mobile car locksmith help throughout Surrey, including Guildford, Woking, Godalming, Farnham, Camberley, Epsom and nearby locations.
-          </p>
-          <p className="text-[#171C22]/60 text-sm leading-relaxed mb-7 max-w-xl">
-            Don't see your area listed? Call with your postcode and we'll confirm availability and a clear ETA before we set off.
-          </p>
-          <Link
-            href="/areas-we-cover"
-            onClick={() => trackEvent("homepage_areas_click")}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#171C22] border border-[#171C22]/25 rounded px-5 py-2.5 hover:border-[#171C22]/50 transition-colors min-h-[44px]"
-            data-testid="link-areas"
-          >
-            View Areas We Cover <ChevronRight size={15} />
-          </Link>
-        </div>
-      </section>
+      <ServiceCoverageSection
+        title="Based in Guildford, Serving Surrey"
+        description="We provide mobile car locksmith help across Surrey and nearby areas. We?ll confirm availability and ETA before we set off."
+        onAreasClick={() => trackEvent("homepage_areas_click")}
+      >
+        <LockoutCoverageCheck phoneHref={phoneHref} quoteHref="#instant-quote" />
+      </ServiceCoverageSection>
 
       {/* ── FAQ ───────────────────────────────────────────────────────────── */}
       <section className="bg-white py-14 px-4" data-testid="section-faq">

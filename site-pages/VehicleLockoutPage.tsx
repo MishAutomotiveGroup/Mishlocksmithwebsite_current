@@ -3,6 +3,7 @@ import { QuotePageLink } from "@/components/sections/InstantQuoteLink";
 import { Link } from "wouter";
 import { ArrowRight, Phone, CheckCircle, ChevronRight, MessageCircle } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
+import ServiceCoverageSection from "@/components/sections/ServiceCoverageSection";
 import { CallLink } from "@/components/contact/CallAvailability";
 import OpenIndicator from "@/components/sections/OpenIndicator";
 import PhotoCollage from "@/components/sections/PhotoCollage";
@@ -288,36 +289,12 @@ export default function VehicleLockoutPage() {
       </section>
 
       {/* ── COVERAGE ──────────────────────────────────────────────────────── */}
-      <section className="py-12 px-4 bg-white" data-testid="section-coverage">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-bold text-[#171C22] mb-3">
-            Mobile Vehicle Entry Across Surrey
-          </h2>
-          <p className="text-[#171C22]/65 mb-6 text-sm leading-relaxed max-w-xl">
-            Based in Guildford, we provide mobile vehicle lockout help across Surrey and nearby areas. We’ll confirm availability and ETA before we set off.
-          </p>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#171C22]/40 mb-3">Some of the areas we cover</p>
-          <div className="flex flex-wrap gap-2 mb-4">
-            {siteContent.business.coverageAreas.map(area => (
-              <span
-                key={area}
-                className="px-3 py-1.5 bg-[#F4F6F8] border border-[#171C22]/15 rounded text-sm text-[#171C22] font-medium"
-                data-testid={`area-tag-${area.replace(/\s/g, "-").toLowerCase()}`}
-              >
-                {area}
-              </span>
-            ))}
-          </div>
-          <LockoutCoverageCheck phoneHref={phoneHref} onGetQuote={(location) => quoteRef.current?.prefillLocation(location)} />
-          <Link
-            href="/areas-we-cover"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#171C22] border border-[#171C22]/20 rounded px-5 py-2.5 hover:border-[#171C22]/50 transition-colors min-h-[44px]"
-            data-testid="link-areas"
-          >
-            See Areas We Cover <ChevronRight size={15} />
-          </Link>
-        </div>
-      </section>
+      <ServiceCoverageSection
+        title="Mobile Vehicle Entry Across Surrey"
+        description="Based in Guildford, we provide mobile vehicle lockout help across Surrey and nearby areas. We?ll confirm availability and ETA before we set off."
+      >
+        <LockoutCoverageCheck phoneHref={phoneHref} onGetQuote={(location) => quoteRef.current?.prefillLocation(location)} />
+      </ServiceCoverageSection>
 
       {/* ── WHY CHOOSE US ─────────────────────────────────────────────────── */}
       <section className="py-12 px-4 bg-[#F4F6F8]" data-testid="section-why-choose-us">
