@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, MapPin } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import AdminHeader from "@/components/key-database/AdminHeader";
 import BookingBlockForm, { type BookingBlock } from "@/components/booking/BookingBlockForm";
 import { MAX_LOCKOUT_COVERAGE_MINUTES } from "@/lib/lockout-coverage";
-import { formatLockoutPrice, LOCKOUT_PRICING, LOCKOUT_SERVICE_LABELS } from "@/lib/lockout-pricing";
+import { LOCKOUT_PRICING_FIELDS, LOCKOUT_PRICING_KEYS, type LockoutPricing } from "@/lib/lockout-pricing";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DEFAULT_HOURS = DAYS.map((_, weekday) => ({ weekday, enabled: weekday !== 0, opensAt: "10:00", closesAt: "22:00" }));
@@ -14,32 +14,29 @@ type RoutingSettings = {
   operatingBasePostcode: string;
   defaultBufferMinutes: number;
   lockoutCoverageMinutes: number;
-  liveLocationTrackingEnabled: boolean;
 };
-type View = { settings: RoutingSettings & { livePostcode: string | null; liveLocationUpdatedAt: string | null }; hours: Hours[]; blocks: BookingBlock[]; status: string; operating: boolean; trackingAllowed: boolean; detectedLocation: string };
+type View = { settings: RoutingSettings & { pricing: LockoutPricing }; hours: Hours[]; blocks: BookingBlock[]; status: string };
 
 export default function DispatchAvailabilityAdmin({ adminName }: { adminName: string }) {
-  const [view, setView] = useState<View | null>(null); const [hours, setHours] = useState<Hours[]>(DEFAULT_HOURS);
+  const [view, setView] = useState<View | null>(null);
+  const [hoursDraft, setHoursDraft] = useState<Hours[] | null>(null);
   const [routingDraft, setRoutingDraft] = useState<Partial<RoutingSettings>>({});
-  const [message, setMessage] = useState(""); const [saving, setSaving] = useState(false); const [locationError, setLocationError] = useState("");
-  const applyView = useCallback((body: View) => { setView(body); setHours(DAYS.map((_, weekday) => body.hours.find((row) => row.weekday === weekday) ?? DEFAULT_HOURS[weekday])); }, []);
-  const load = useCallback(async () => { const response = await fetch("/api/admin/dispatch-availability", { cache: "no-store" }); if (response.status === 401) { window.location.assign("/admin-login"); return; } if (!response.ok) throw new Error("Unable to load dispatch settings."); applyView(await response.json() as View); }, [applyView]);
-  useEffect(() => { const timer = window.setTimeout(() => void load().catch((cause) => setMessage(cause instanceof Error ? cause.message : "Unable to load settings.")), 0); const poll = window.setInterval(() => void load().catch(() => undefined), 60_000); return () => { window.clearTimeout(timer); window.clearInterval(poll); }; }, [load]);
+  const [pricingDraft, setPricingDraft] = useState<Partial<Record<keyof LockoutPricing, string>>>({});
+  const [message, setMessage] = useState(""); const [saving, setSaving] = useState(false);
+  const [pricingMessage, setPricingMessage] = useState("");
+  const load = useCallback(async (statusOnly = false) => {
+    const response = await fetch("/api/admin/dispatch-availability", { cache: "no-store" });
+    if (response.status === 401) { window.location.assign("/admin-login"); return; }
+    if (!response.ok) throw new Error("Unable to load dispatch settings.");
+    const body = await response.json() as View;
+    setView((current) => statusOnly && current ? { ...current, status: body.status } : body);
+  }, []);
+  useEffect(() => { const timer = window.setTimeout(() => void load().catch((cause) => setMessage(cause instanceof Error ? cause.message : "Unable to load settings.")), 0); const poll = window.setInterval(() => void load(true).catch(() => undefined), 60_000); return () => { window.clearTimeout(timer); window.clearInterval(poll); }; }, [load]);
 
-  const sendLocation = useCallback(async (position: GeolocationPosition) => {
-    const response = await fetch("/api/admin/dispatch-availability", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "live_location", latitude: position.coords.latitude, longitude: position.coords.longitude }) });
-    const body = await response.json() as View & { error?: string }; if (!response.ok) throw new Error(body.error ?? "Unable to update location."); applyView(body); setLocationError("");
-  }, [applyView]);
-  useEffect(() => {
-    if (!view?.trackingAllowed) return;
-    if (!("geolocation" in navigator)) return;
-    const watch = navigator.geolocation.watchPosition((position) => void sendLocation(position).catch((cause) => setLocationError(cause instanceof Error ? cause.message : "Unable to update location.")), (error) => setLocationError(error.code === 1 ? "Location permission is blocked. Allow it in this browser to use live dispatch." : "The current location could not be detected."), { enableHighAccuracy: true, maximumAge: 60_000, timeout: 15_000 });
-    return () => navigator.geolocation.clearWatch(watch);
-  }, [sendLocation, view?.trackingAllowed]);
-
-  async function save(payload: ({ action: "settings" } & RoutingSettings) | { action: "hours"; hours: Hours[] }, success: string) {
+  async function save(payload: ({ action: "settings" } & RoutingSettings) | ({ action: "pricing" } & LockoutPricing) | { action: "hours"; hours: Hours[] }, success: string) {
+    const report = payload.action === "pricing" ? setPricingMessage : setMessage;
     setSaving(true);
-    setMessage("");
+    report("");
     try {
       const response = await fetch("/api/admin/dispatch-availability", {
         method: "POST",
@@ -48,11 +45,13 @@ export default function DispatchAvailabilityAdmin({ adminName }: { adminName: st
       });
       const body = await response.json() as View & { error?: string };
       if (!response.ok) throw new Error(body.error ?? "Unable to save.");
-      applyView(body);
+      setView(body);
       if (payload.action === "settings") setRoutingDraft({});
-      setMessage(success);
+      if (payload.action === "pricing") setPricingDraft({});
+      if (payload.action === "hours") setHoursDraft(null);
+      report(success);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Unable to save.");
+      report(error instanceof Error ? error.message : "Unable to save.");
     } finally {
       setSaving(false);
     }
@@ -62,9 +61,12 @@ export default function DispatchAvailabilityAdmin({ adminName }: { adminName: st
   const operatingBasePostcode = routingDraft.operatingBasePostcode ?? view?.settings.operatingBasePostcode ?? "";
   const lockoutCoverageMinutes = routingDraft.lockoutCoverageMinutes ?? view?.settings.lockoutCoverageMinutes ?? 50;
   const defaultBufferMinutes = routingDraft.defaultBufferMinutes ?? view?.settings.defaultBufferMinutes ?? 15;
-  const liveLocationTrackingEnabled = routingDraft.liveLocationTrackingEnabled ?? view?.settings.liveLocationTrackingEnabled ?? false;
+  const hours = hoursDraft ?? DAYS.map((_, weekday) => view?.hours.find((row) => row.weekday === weekday) ?? DEFAULT_HOURS[weekday]);
+  function updateHour(weekday: number, changes: Partial<Hours>) {
+    setHoursDraft((draft) => (draft ?? hours).map((row) => row.weekday === weekday ? { ...row, ...changes } : row));
+  }
   return <main className="admin-shell"><AdminHeader adminName={adminName} sectionTitle="Dispatch & Availability"/><section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-    <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#1677FF]">Internal tools</p><h1 className="mt-2 text-3xl font-extrabold">Dispatch &amp; Availability</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Control where journeys begin, when live location may be used, the default travel buffer and your bookable operating hours.</p>
+    <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#1677FF]">Internal tools</p><h1 className="mt-2 text-3xl font-extrabold">Dispatch &amp; Availability</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Manage dispatch routing, lockout quote pricing and bookable operating hours.</p>
     {message ? <p className="mt-5 rounded-xl bg-blue-50 p-3 text-sm font-semibold text-blue-800">{message}</p> : null}
     {!view ? <div className="flex min-h-56 items-center justify-center"><Loader2 className="animate-spin"/></div> : <div className="mt-7 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="min-w-0 space-y-6">
@@ -72,7 +74,7 @@ export default function DispatchAvailabilityAdmin({ adminName }: { adminName: st
           event.preventDefault();
           void save({
             action: "settings", operatingBasePostcode, lockoutCoverageMinutes,
-            defaultBufferMinutes, liveLocationTrackingEnabled,
+            defaultBufferMinutes,
           }, "Dispatch settings saved.");
         }}>
           <div className="border-l-4 border-l-[#1677FF] pl-4">
@@ -104,55 +106,59 @@ export default function DispatchAvailabilityAdmin({ adminName }: { adminName: st
                   className="mt-2 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal"/>
               </label>
             </div>
-            <label className="mt-5 flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <input type="checkbox" role="switch" checked={liveLocationTrackingEnabled}
-                onChange={(event) => setRoutingDraft((draft) => ({ ...draft, liveLocationTrackingEnabled: event.target.checked }))}
-                className="mt-0.5 h-5 w-5 accent-[#1677FF]"/>
-              <span><strong className="block text-sm">Live-location tracking</strong><span className="mt-1 block text-xs leading-5 text-slate-600">Uses this signed-in device when calendar evidence is no longer a better location anchor.</span></span>
-            </label>
-            <div className="mt-3 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-              <span aria-hidden className="flex h-5 w-5 items-center justify-center rounded bg-emerald-600 text-xs font-bold text-white">&#10003;</span>
-              <p className="text-sm font-bold text-emerald-900">Tracking only during operating hours is always enforced.</p>
-            </div>
             <button type="submit" className="mt-5 min-h-11 w-full rounded-xl bg-[#1677FF] px-4 font-bold text-white">Save routing settings</button>
           </fieldset>
         </form>
-        <section className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="lockout-pricing-heading">
+        <form className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="lockout-pricing-heading" onSubmit={(event) => {
+          event.preventDefault();
+          const pricing = { ...view.settings.pricing };
+          for (const key of LOCKOUT_PRICING_KEYS) {
+            if (pricingDraft[key] !== undefined) pricing[key] = Math.round(Number(pricingDraft[key]) * 100);
+          }
+          void save({ action: "pricing", ...pricing }, "Lockout pricing saved.");
+        }}>
           <div className="border-l-4 border-l-[#1677FF] pl-4">
             <h2 id="lockout-pricing-heading" className="text-lg font-extrabold">Lockout quote pricing</h2>
             <p className="mt-1 text-sm text-slate-600">Based on the drive from the dispatch postcode and the time of enquiry.</p>
           </div>
-          <dl className="mt-4 divide-y divide-slate-200 text-sm">
-            <div className="flex justify-between gap-4 py-3">
-              <dt>Base lockout price</dt>
-              <dd className="shrink-0 font-bold">{formatLockoutPrice(LOCKOUT_PRICING.basePence)}</dd>
+          <fieldset disabled={saving} className="mt-4">
+            <div className="divide-y divide-slate-200">
+              {LOCKOUT_PRICING_KEYS.map((key) => {
+                const { label, unit, max } = LOCKOUT_PRICING_FIELDS[key];
+                const help = key === "spareKeyLockoutBasisPoints"
+                  ? "Percentage of the lockout price added to the catalogue spare-key price."
+                  : key === "allKeysLostSurchargePence"
+                    ? "Added to the catalogue spare-key price and the full lockout price."
+                    : undefined;
+                return <div key={key} className="py-3">
+                  <label className="flex items-center justify-between gap-4 text-sm font-bold text-slate-700">
+                    <span>{label} ({unit})</span>
+                    <input required type="number" min="0" max={max} step="0.01"
+                      value={pricingDraft[key] ?? view.settings.pricing[key] / 100}
+                      onChange={(event) => setPricingDraft((draft) => ({ ...draft, [key]: event.target.value }))}
+                      aria-describedby={help ? `pricing-help-${key}` : undefined}
+                      className="h-11 w-28 shrink-0 rounded-xl border border-slate-300 px-3 font-normal"/>
+                  </label>
+                  {help ? <p id={`pricing-help-${key}`} className="mt-1 text-sm text-slate-600">{help}</p> : null}
+                </div>;
+              })}
             </div>
-            <div className="flex justify-between gap-4 py-3">
-              <dt>Drive over {LOCKOUT_PRICING.travelThresholdMinutes} minutes</dt>
-              <dd className="shrink-0 font-bold">+{formatLockoutPrice(LOCKOUT_PRICING.travelSurchargePence)}</dd>
-            </div>
-            <div className="flex justify-between gap-4 py-3">
-              <dt>Enquiry after {LOCKOUT_PRICING.eveningThreshold} UK time</dt>
-              <dd className="shrink-0 font-bold">+{formatLockoutPrice(LOCKOUT_PRICING.eveningSurchargePence)}</dd>
-            </div>
-            <div className="py-3">
-              <dt className="font-bold">Keys locked inside</dt>
-              <dd className="mt-1 text-slate-600">
-                Show {LOCKOUT_SERVICE_LABELS.lockout.toLowerCase()} first, then {LOCKOUT_SERVICE_LABELS.spare_key.toLowerCase()}
-                {" at the catalogue spare-key price plus "}{LOCKOUT_PRICING.spareKeyLockoutShare * 100}% of the lockout price.
-              </dd>
-            </div>
-            <div className="py-3">
-              <dt className="font-bold">{LOCKOUT_SERVICE_LABELS.all_keys_lost}</dt>
-              <dd className="mt-1 text-slate-600">
-                Show one price using the catalogue spare-key price plus the full lockout price and {formatLockoutPrice(LOCKOUT_PRICING.allKeysLostSurchargePence)}.
-              </dd>
-            </div>
-          </dl>
-        </section>
-        <section className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm sm:p-6"><div className="border-l-4 border-l-[#1677FF] pl-4"><h2 className="text-lg font-extrabold">Operating hours</h2><p className="mt-1 text-sm text-slate-600">Booking slots and the website call button follow these hours.</p></div><div className="mt-5 grid gap-3 sm:grid-cols-2">{hours.map((row) => <div key={row.weekday} className="rounded-xl border border-slate-200 p-3"><div className="flex items-center justify-between"><span className="text-sm font-bold">{DAYS[row.weekday]}</span><input type="checkbox" role="switch" checked={row.enabled} onChange={(event) => setHours((current) => current.map((item) => item.weekday === row.weekday ? { ...item, enabled: event.target.checked } : item))} aria-label={`${DAYS[row.weekday]} operating`} className="h-5 w-5 accent-[#1677FF]"/></div>{row.enabled ? <div className="mt-3 grid grid-cols-2 gap-2"><input aria-label={`${DAYS[row.weekday]} opening time`} type="time" value={row.opensAt} onChange={(event) => setHours((current) => current.map((item) => item.weekday === row.weekday ? { ...item, opensAt: event.target.value } : item))} className="h-10 min-w-0 rounded-lg border px-2"/><input aria-label={`${DAYS[row.weekday]} closing time`} type="time" value={row.closesAt} onChange={(event) => setHours((current) => current.map((item) => item.weekday === row.weekday ? { ...item, closesAt: event.target.value } : item))} className="h-10 min-w-0 rounded-lg border px-2"/></div> : null}</div>)}</div><button disabled={saving} onClick={() => void save({ action: "hours", hours }, "Operating hours saved.")} className="mt-5 min-h-11 w-full rounded-xl bg-[#171C22] px-4 font-bold text-white">Save operating hours</button></section>
+            <button type="submit" className="mt-4 min-h-11 w-full rounded-xl bg-[#1677FF] px-4 font-bold text-white">Save lockout pricing</button>
+          </fieldset>
+          {pricingMessage ? <p role="status" className="mt-3 rounded-xl bg-blue-50 p-3 text-sm font-semibold text-blue-800">{pricingMessage}</p> : null}
+        </form>
+        <section className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm sm:p-6"><div className="border-l-4 border-l-[#1677FF] pl-4"><h2 className="text-lg font-extrabold">Operating hours</h2><p className="mt-1 text-sm text-slate-600">Booking slots and the website call button follow these hours.</p></div><div className="mt-5 grid gap-3 sm:grid-cols-2">{hours.map((row) => <div key={row.weekday} className="rounded-xl border border-slate-200 p-3"><div className="flex items-center justify-between"><span className="text-sm font-bold">{DAYS[row.weekday]}</span><input type="checkbox" role="switch" checked={row.enabled} onChange={(event) => updateHour(row.weekday, { enabled: event.target.checked })} aria-label={`${DAYS[row.weekday]} operating`} className="h-5 w-5 accent-[#1677FF]"/></div>{row.enabled ? <div className="mt-3 grid grid-cols-2 gap-2"><input aria-label={`${DAYS[row.weekday]} opening time`} type="time" value={row.opensAt} onChange={(event) => updateHour(row.weekday, { opensAt: event.target.value })} className="h-10 min-w-0 rounded-lg border px-2"/><input aria-label={`${DAYS[row.weekday]} closing time`} type="time" value={row.closesAt} onChange={(event) => updateHour(row.weekday, { closesAt: event.target.value })} className="h-10 min-w-0 rounded-lg border px-2"/></div> : null}</div>)}</div><button disabled={saving} onClick={() => void save({ action: "hours", hours }, "Operating hours saved.")} className="mt-5 min-h-11 w-full rounded-xl bg-[#171C22] px-4 font-bold text-white">Save operating hours</button></section>
         <BookingBlockForm onSave={saveBlock} saving={saving} blocks={view.blocks ?? []} onDelete={(id) => void deleteBlock(id)}/></div>
-      <aside className="space-y-4"><section className="rounded-2xl border border-slate-300 bg-[#111820] p-5 text-white shadow-sm"><p className="text-xs font-bold uppercase tracking-[0.14em] text-[#70adff]">Current status</p><p className="mt-2 text-2xl font-extrabold">{view.status}</p><div className="mt-5 border-t border-white/15 pt-4"><p className="text-xs font-bold text-slate-400">CURRENT LOCATION ANCHOR</p><p className="mt-2 flex items-center gap-2 break-words font-bold"><MapPin className="h-4 w-4 shrink-0 text-[#70adff]"/>{view.detectedLocation}</p></div><div className="mt-4 border-t border-white/15 pt-4"><p className="text-xs font-bold text-slate-400">LIVE LOCATION</p><p className="mt-2 text-sm font-semibold">{view.settings.livePostcode ?? "No location recorded"}</p><p className="mt-1 text-xs text-slate-400">{view.settings.liveLocationUpdatedAt ? `Updated ${new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", dateStyle: "medium", timeStyle: "short" }).format(new Date(view.settings.liveLocationUpdatedAt))}` : "Enable tracking during operating hours to begin."}</p></div></section>{locationError ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">{locationError}</p> : null}<section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm leading-6 text-slate-600"><h2 className="font-extrabold text-slate-950">Anchor priority</h2><ol className="mt-3 list-decimal space-y-2 pl-5"><li>Operating base after closing or unavailable periods.</li><li>Previous appointment while its calendar location is predictive.</li><li>Fresh live location during open hours when the calendar no longer explains where you are.</li></ol><p className="mt-3 border-t pt-3">Return travel to base is never blocked, allowing jobs to chain directly.</p></section></aside>
+      <aside className="space-y-4">
+        <section className="rounded-2xl border border-slate-300 bg-[#111820] p-5 text-white shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#70adff]">Current status</p>
+          <p className="mt-2 text-2xl font-extrabold">{view.status}</p>
+        </section>
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm leading-6 text-slate-600">
+          <h2 className="font-extrabold text-slate-950">Journey starting points</h2>
+          <p className="mt-2">Availability uses the operating base or the previous appointment’s postcode for travel time.</p>
+        </section>
+      </aside>
     </div>}
   </section></main>;
 }

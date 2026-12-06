@@ -47,3 +47,19 @@ test("keeps the lockout-only price available when the catalogue price is missing
   assert.deepEqual(Array.from(lockoutQuotePrices("locked_inside", 9000, null), (entry) => entry.pricePence), [9000, null]);
   assert.deepEqual(Array.from(lockoutQuotePrices("lost", 9000, null), (entry) => entry.pricePence), [null]);
 });
+
+test("uses saved prices for both lockout quote options and the all-keys-lost quote", () => {
+  const pricing = {
+    basePence: 9505,
+    travelSurchargePence: 0,
+    eveningSurchargePence: 1250,
+    spareKeyLockoutBasisPoints: 3750,
+    allKeysLostSurchargePence: 6750,
+  };
+  const driveSeconds = 1900;
+  assert.equal(lockoutPricePence(driveSeconds, new Date("2026-12-06T19:00:00Z"), pricing), 9505);
+  const lockout = lockoutPricePence(driveSeconds, new Date("2026-12-06T21:00:00Z"), pricing);
+  assert.equal(lockout, 10755);
+  assert.equal(lockoutQuotePrices("locked_inside", lockout, 12000, pricing)[1].pricePence, 16033);
+  assert.equal(lockoutQuotePrices("lost", lockout, 12000, pricing)[0].pricePence, 29505);
+});

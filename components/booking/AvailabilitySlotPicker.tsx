@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, Clock3, X } from "lucide-react";
 
-export type SharedAvailabilitySlot = { startsAt: string; label: string; travelMinutes?: number; pricePence?: number; anchorType?: "operating_base" | "previous_appointment" | "live_location"; available?: boolean; unavailableReason?: string };
+export type SharedAvailabilitySlot = { startsAt: string; label: string; travelMinutes?: number; pricePence?: number; anchorType?: "operating_base" | "previous_appointment"; available?: boolean; unavailableReason?: string };
 
 const londonDateParts = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/London",

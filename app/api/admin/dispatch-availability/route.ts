@@ -5,7 +5,7 @@ import { getAdminApiSession, requestIsSameOrigin } from "@/lib/admin-auth";
 import { DISPATCH_SETTINGS_ID, ensureDispatchSettings } from "@/lib/booking-availability-server";
 import { ukDateString, ukLocalToUtc } from "@/lib/booking-time";
 import { isFullLockoutPostcode, MAX_LOCKOUT_COVERAGE_MINUTES } from "@/lib/lockout-coverage";
-import { postcodeFromCoordinates } from "@/lib/postcode-server";
+import { LOCKOUT_PRICING_FIELDS, LOCKOUT_PRICING_KEYS, type LockoutPricing } from "@/lib/lockout-pricing";
 import { normaliseUKPostcode } from "@/lib/travel-time-server";
 
 export const dynamic = "force-dynamic";
@@ -23,8 +23,7 @@ async function dashboard() {
   const operating = schedule.enabled && now >= ukLocalToUtc(date, schedule.opensAt) && now < ukLocalToUtc(date, schedule.closesAt);
   const activeBooking = activeBookings[0]; const appointmentAt = activeBooking ? new Date(activeBooking.appointmentAt ?? activeBooking.startsAt) : null;
   const status = !operating ? "Closed" : activeBlocks.length ? "Unavailable" : activeBooking ? (appointmentAt && now >= appointmentAt ? "On job" : "Travelling to appointment") : "Available";
-  const detectedLocation = operating && settings.liveLocationTrackingEnabled && settings.livePostcode ? settings.livePostcode : activeBooking?.vehiclePostcode || settings.operatingBasePostcode;
-  return { settings, hours, blocks, status, operating, trackingAllowed: operating && settings.liveLocationTrackingEnabled, detectedLocation, now: now.toISOString() };
+  return { settings, hours, blocks, status };
 }
 
 export async function GET() {
@@ -55,8 +54,6 @@ export async function POST(request: Request) {
         operatingBasePostcode,
         lockoutCoverageMinutes,
         defaultBufferMinutes,
-        liveLocationTrackingEnabled: Boolean(input.liveLocationTrackingEnabled),
-        trackingOnlyDuringOperatingHours: true,
         updatedAt: now,
       }).where(eq(dispatchSettings.id, DISPATCH_SETTINGS_ID));
       return Response.json(await dashboard());
@@ -66,14 +63,18 @@ export async function POST(request: Request) {
       for (const row of rows) await db.insert(bookingHours).values({ weekday: row.weekday, enabled: Boolean(row.enabled), opensAt: row.opensAt, closesAt: row.closesAt }).onConflictDoUpdate({ target: bookingHours.weekday, set: { enabled: Boolean(row.enabled), opensAt: row.opensAt, closesAt: row.closesAt } });
       return Response.json(await dashboard());
     }
-    if (input.action === "live_location") {
-      const current = await ensureDispatchSettings(); const view = await dashboard();
-      if (!current.liveLocationTrackingEnabled) throw new Error("Live-location tracking is switched off.");
-      if (current.trackingOnlyDuringOperatingHours && !view.operating) throw new Error("Location is only recorded during operating hours.");
-      const latitude = Number(input.latitude); const longitude = Number(input.longitude);
-      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) throw new Error("A valid device location was not supplied.");
-      const livePostcode = await postcodeFromCoordinates(latitude, longitude);
-      await db.update(dispatchSettings).set({ livePostcode, liveLatitude: String(latitude), liveLongitude: String(longitude), liveLocationUpdatedAt: now, updatedAt: now }).where(eq(dispatchSettings.id, DISPATCH_SETTINGS_ID));
+    if (input.action === "pricing") {
+      const pricing: Partial<LockoutPricing> = {};
+      for (const key of LOCKOUT_PRICING_KEYS) {
+        const value = input[key];
+        const { label, max } = LOCKOUT_PRICING_FIELDS[key];
+        if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > max * 100) {
+          throw new Error(`Enter a valid value for ${label.toLowerCase()}.`);
+        }
+        pricing[key] = value;
+      }
+      await ensureDispatchSettings();
+      await db.update(dispatchSettings).set({ ...pricing, updatedAt: now }).where(eq(dispatchSettings.id, DISPATCH_SETTINGS_ID));
       return Response.json(await dashboard());
     }
     throw new Error("Unknown dispatch action.");

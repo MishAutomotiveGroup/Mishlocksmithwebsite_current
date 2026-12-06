@@ -3,6 +3,7 @@ import "server-only";
 import { ensureDispatchSettings } from "@/lib/booking-availability-server";
 import { googleAddressDetails } from "@/lib/google-address-server";
 import { isFullLockoutPostcode, LOCKOUT_COVERAGE_UNAVAILABLE, LOCKOUT_LOCATION_REQUIRED, SPECIFIC_LOCATION_REQUIRED, type LockoutQuoteLocation } from "@/lib/lockout-coverage";
+import type { LockoutPricing } from "@/lib/lockout-pricing";
 import { normaliseUKPostcode, travelSecondsBetweenPostcodes } from "@/lib/travel-time-server";
 
 export class LockoutCoverageError extends Error {
@@ -11,7 +12,7 @@ export class LockoutCoverageError extends Error {
   }
 }
 
-type LockoutRouteCoverage = { covered: true; location: LockoutQuoteLocation; driveSeconds: number } | { covered: false };
+type LockoutRouteCoverage = { covered: true; location: LockoutQuoteLocation; driveSeconds: number; pricing: LockoutPricing } | { covered: false };
 
 export async function checkLockoutCoverage(placeId: unknown, sessionToken?: string): Promise<LockoutRouteCoverage> {
   if (typeof placeId !== "string" || !/^[A-Za-z0-9_:-]{1,256}$/.test(placeId)) {
@@ -26,12 +27,12 @@ export async function checkLockoutCoverage(placeId: unknown, sessionToken?: stri
   }
 
   const postcode = normaliseUKPostcode(details.postcode);
-  const driveSeconds = await coveredDriveSeconds(placeId, postcode);
-  if (driveSeconds === null) return { covered: false };
+  const coverage = await coveredRoute(placeId, postcode);
+  if (!coverage) return { covered: false };
   return {
     covered: true,
     location: { placeId, postcode, address: details.address },
-    driveSeconds,
+    ...coverage,
   };
 }
 
@@ -40,14 +41,14 @@ export async function checkLockoutPostcodeCoverage(value: unknown) {
     throw new LockoutCoverageError(LOCKOUT_LOCATION_REQUIRED, 400);
   }
   const postcode = normaliseUKPostcode(value);
-  const driveSeconds = await coveredDriveSeconds(null, postcode);
-  return driveSeconds === null ? null : { postcode, driveSeconds };
+  const coverage = await coveredRoute(null, postcode);
+  return coverage && { postcode, ...coverage };
 }
 
-async function coveredDriveSeconds(placeId: string | null, postcode: string) {
-  const { operatingBasePostcode, lockoutCoverageMinutes } = await ensureDispatchSettings();
-  const duration = await lockoutDriveSeconds(operatingBasePostcode, placeId, postcode);
-  return duration <= lockoutCoverageMinutes * 60 ? duration : null;
+async function coveredRoute(placeId: string | null, postcode: string) {
+  const { operatingBasePostcode, lockoutCoverageMinutes, pricing } = await ensureDispatchSettings();
+  const driveSeconds = await lockoutDriveSeconds(operatingBasePostcode, placeId, postcode);
+  return driveSeconds <= lockoutCoverageMinutes * 60 ? { driveSeconds, pricing } : null;
 }
 
 async function lockoutDriveSeconds(operatingBasePostcode: string, placeId: string | null, postcode: string) {

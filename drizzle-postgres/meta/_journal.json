@@ -36,6 +36,13 @@
       "when": 1796518024472,
       "tag": "0004_repair_weekly_hours_flags",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796597849109,
+      "tag": "0005_editable_lockout_pricing",
+      "breakpoints": true
     }
   ]
 }

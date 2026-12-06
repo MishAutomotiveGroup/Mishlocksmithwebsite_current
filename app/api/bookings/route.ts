@@ -123,7 +123,7 @@ export async function POST(request: Request) {
       keyRecordId: lockout?null:availability.record.id,
       keyType:lockout?"lockout":keyType,
       keyName: lockout?"Vehicle lockout":availability.option.name,
-      totalPricePence: coverage?.covered ? lockoutPricePence(coverage.driveSeconds, enquiredAt) : availability.option.pricePence!,
+      totalPricePence: coverage?.covered ? lockoutPricePence(coverage.driveSeconds, enquiredAt, coverage.pricing) : availability.option.pricePence!,
       depositPence: 0,
       travelMinutes: chosenSlot.travelMinutes,
       jobMinutes: availability.jobMinutes,

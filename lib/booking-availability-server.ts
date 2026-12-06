@@ -13,18 +13,17 @@ import { addBusinessDays, ukDateString, ukLocalToUtc } from "@/lib/booking-time"
 import { normaliseUKPostcode, travelMinutesBetweenPostcodes } from "@/lib/travel-time-server";
 import { checkPostcodeServiceArea } from "@/lib/postcode-server";
 import { jobCapability } from "@/lib/equipment-capability";
-import { LOCKOUT_PRICING, lockoutPricePence } from "@/lib/lockout-pricing";
+import { lockoutPricePence } from "@/lib/lockout-pricing";
 
 export const BOOKING_INTERVAL_MINUTES = 15;
 export const DEFAULT_BOOKING_BUFFER_MINUTES = 15;
 export const DISPATCH_SETTINGS_ID = "default";
 const SEARCH_DAYS = 28;
-const LIVE_LOCATION_FRESH_MINUTES = 60;
 
 type CalendarBooking = typeof bookings.$inferSelect;
 type CalendarBlock = typeof bookingBlocks.$inferSelect;
 type BookingHour = typeof bookingHours.$inferSelect;
-type AnchorType = "operating_base" | "previous_appointment" | "live_location";
+type AnchorType = "operating_base" | "previous_appointment";
 
 export type AvailabilitySlot = {
   startsAt: string;
@@ -55,7 +54,18 @@ function formatSlot(date: Date) {
 export async function ensureDispatchSettings() {
   const db = getDb();
   await db.insert(dispatchSettings).values({ id: DISPATCH_SETTINGS_ID, updatedAt: new Date().toISOString() }).onConflictDoNothing();
-  const [settings] = await db.select().from(dispatchSettings).where(eq(dispatchSettings.id, DISPATCH_SETTINGS_ID)).limit(1);
+  const [settings] = await db.select({
+    operatingBasePostcode: dispatchSettings.operatingBasePostcode,
+    lockoutCoverageMinutes: dispatchSettings.lockoutCoverageMinutes,
+    defaultBufferMinutes: dispatchSettings.defaultBufferMinutes,
+    pricing: {
+      basePence: dispatchSettings.basePence,
+      travelSurchargePence: dispatchSettings.travelSurchargePence,
+      eveningSurchargePence: dispatchSettings.eveningSurchargePence,
+      spareKeyLockoutBasisPoints: dispatchSettings.spareKeyLockoutBasisPoints,
+      allKeysLostSurchargePence: dispatchSettings.allKeysLostSurchargePence,
+    },
+  }).from(dispatchSettings).where(eq(dispatchSettings.id, DISPATCH_SETTINGS_ID)).limit(1);
   return settings;
 }
 
@@ -82,30 +92,16 @@ function nextAppointment(items: CalendarBooking[], time: Date, date: string) {
   }).sort((a, b) => (a.appointmentAt ?? a.startsAt).localeCompare(b.appointmentAt ?? b.startsAt))[0];
 }
 
-function currentOperatingWindow(now: Date, hours: Map<number, BookingHour>) {
-  const window = openingWindow(ukDateString(now), hours);
-  return window.enabled && now >= window.open && now < window.close;
-}
-
 function locationAnchor(input: {
-  appointmentAt: Date; date: string; dayReadyAt: Date; now: Date;
+  date: string; dayReadyAt: Date;
   previous?: CalendarBooking; previousBlock?: CalendarBlock; basePostcode: string;
-  livePostcode: string | null; liveIsRelevant: boolean; materialCollectionAtBase: boolean;
+  materialCollectionAtBase: boolean;
 }) {
-  const { appointmentAt, date, dayReadyAt, now, previous, previousBlock, basePostcode, livePostcode, liveIsRelevant, materialCollectionAtBase } = input;
+  const { date, dayReadyAt, previous, previousBlock, basePostcode, materialCollectionAtBase } = input;
   const blockIsLatest = previousBlock && (!previous || new Date(previousBlock.endsAt) >= new Date(previous.endsAt));
   const materialsBecomeLatestAnchor = materialCollectionAtBase && ukDateString(dayReadyAt) === date && (!previous || dayReadyAt >= new Date(previous.endsAt));
   if (blockIsLatest || materialsBecomeLatestAnchor) {
     return { type: "operating_base" as const, postcode: basePostcode, readyAt: new Date(Math.max(dayReadyAt.getTime(), previousBlock ? new Date(previousBlock.endsAt).getTime() : 0)) };
-  }
-  if (previous?.vehiclePostcode) {
-    const appointmentStart = new Date(previous.appointmentAt ?? previous.startsAt);
-    const appointmentEnd = new Date(previous.endsAt);
-    const previousStillPredictive = now <= appointmentEnd || now <= appointmentStart || ukDateString(now) !== date;
-    if (previousStillPredictive) return { type: "previous_appointment" as const, postcode: previous.vehiclePostcode, readyAt: new Date(Math.max(dayReadyAt.getTime(), appointmentEnd.getTime())) };
-  }
-  if (liveIsRelevant && livePostcode && ukDateString(appointmentAt) === ukDateString(now)) {
-    return { type: "live_location" as const, postcode: livePostcode, readyAt: new Date(Math.max(dayReadyAt.getTime(), now.getTime())) };
   }
   if (previous?.vehiclePostcode) return { type: "previous_appointment" as const, postcode: previous.vehiclePostcode, readyAt: new Date(Math.max(dayReadyAt.getTime(), new Date(previous.endsAt).getTime())) };
   return { type: "operating_base" as const, postcode: basePostcode, readyAt: dayReadyAt };
@@ -133,7 +129,7 @@ export async function calculateBookingAvailability(recordId: string, keyType: Bo
   const stockById = new Map(stockRows.map((item) => [item.id, item]));
   const supplierById = new Map(supplierRows.map((supplier) => [supplier.id, supplier]));
   const deliveryContext = { shippingMethods: shippingRows, supplierShippingMethods: supplierShippingRows, stockItemSuppliers: stockSupplierRows, universalOptions };
-  const option = isLockout ? { canSupply:true, name:"Vehicle lockout", pricePence:LOCKOUT_PRICING.basePence, jobMinutes:45, selectedStockItemId:null, deliveryArrivalTime:null, effectiveDeliveryDays:0, stockConfigured:true, stockLeadReady:true, allComponentsInStock:true } : bookingOption(record!, keyType, stockById, supplierById, deliveryContext, now);
+  const option = isLockout ? { canSupply:true, name:"Vehicle lockout", pricePence:settings.pricing.basePence, jobMinutes:45, selectedStockItemId:null, deliveryArrivalTime:null, effectiveDeliveryDays:0, stockConfigured:true, stockLeadReady:true, allComponentsInStock:true } : bookingOption(record!, keyType, stockById, supplierById, deliveryContext, now);
   const capability = isLockout ? { compatible:true, effectiveDeliveryDays:0, deliveryTime:null, allRequiredItemsInStock:true } : jobCapability(record!.id, serviceType, record!.powerSupplyRequirement, equipmentConfigs, equipmentRequirements, stockById, pinSupplierRequirements, supplierById, deliveryContext, now);
   if (!capability.compatible || !option.canSupply || !option.stockConfigured || !option.stockLeadReady || option.pricePence === null || option.effectiveDeliveryDays === null || (option.effectiveDeliveryDays > 0 && !option.deliveryArrivalTime) || !option.jobMinutes) {
     return { bookable: false as const, slots: [] as AvailabilitySlot[], candidateAssessment: null };
@@ -154,16 +150,13 @@ export async function calculateBookingAvailability(recordId: string, keyType: Bo
   ]);
 
   const basePostcode = normaliseUKPostcode(settings.operatingBasePostcode);
-  const liveUpdatedAt = settings.liveLocationUpdatedAt ? new Date(settings.liveLocationUpdatedAt) : null;
-  const liveFresh = Boolean(liveUpdatedAt && now.getTime() - liveUpdatedAt.getTime() <= LIVE_LOCATION_FRESH_MINUTES * 60_000);
-  const liveIsRelevant = Boolean(settings.liveLocationTrackingEnabled && settings.livePostcode && liveFresh && currentOperatingWindow(now, hours));
-  const originPostcodes = [...new Set([basePostcode, liveIsRelevant ? settings.livePostcode : null, ...busyBookings.map((item) => item.vehiclePostcode)].filter((value): value is string => Boolean(value)))];
+  const originPostcodes = [...new Set([basePostcode, ...busyBookings.map((item) => item.vehiclePostcode)].filter(Boolean))];
   const [originTravelRows, onwardTravelRows] = await Promise.all([
     Promise.all(originPostcodes.map(async (origin) => ({ origin, minutes: await travelMinutesBetweenPostcodes(origin, postcode) }))),
     Promise.all([...new Set(busyBookings.map((item) => item.vehiclePostcode).filter(Boolean))].map(async (destination) => ({ destination, minutes: await travelMinutesBetweenPostcodes(postcode, destination) }))),
   ]);
   const travelToCustomer = new Map(originTravelRows.map((row) => [row.origin, row.minutes]));
-  const pricePence = isLockout ? lockoutPricePence(travelToCustomer.get(basePostcode)! * 60, now) : option.pricePence;
+  const pricePence = isLockout ? lockoutPricePence(travelToCustomer.get(basePostcode)! * 60, now, settings.pricing) : option.pricePence;
   const travelFromCustomer = new Map(onwardTravelRows.map((row) => [row.destination, row.minutes]));
   const bufferMinutes = Math.max(0, Math.min(120, settings.defaultBufferMinutes));
   const materialCollectionAtBase = !allRequiredItemsInStock && deliveryReadyAt > now;
@@ -180,11 +173,11 @@ export async function calculateBookingAvailability(recordId: string, keyType: Bo
     const dayReadyAt = new Date(Math.max(window.open.getTime(), now.getTime(), deliveryReadyAt.getTime()));
     const previous = latestBefore(busyBookings, appointmentAt, date);
     const previousBlock = latestBefore(blocks, appointmentAt, date);
-    const anchor = locationAnchor({ appointmentAt, date, dayReadyAt, now, previous, previousBlock, basePostcode, livePostcode: settings.livePostcode, liveIsRelevant, materialCollectionAtBase: materialCollectionAtBase && ukDateString(deliveryReadyAt) === date });
+    const anchor = locationAnchor({ date, dayReadyAt, previous, previousBlock, basePostcode, materialCollectionAtBase: materialCollectionAtBase && ukDateString(deliveryReadyAt) === date });
     const travelMinutes = travelToCustomer.get(anchor.postcode) ?? travelToCustomer.get(basePostcode) ?? 0;
     const blockStartsAt = new Date(appointmentAt.getTime() - (travelMinutes + bufferMinutes) * 60_000);
     const blockEndsAt = new Date(appointmentAt.getTime() + option.jobMinutes! * 60_000);
-    if (blockStartsAt < anchor.readyAt) reasons.push(`There is not enough time to travel from the ${anchor.type === "operating_base" ? "operating base" : anchor.type === "live_location" ? "current detected location" : "previous appointment"} and include the ${bufferMinutes}-minute buffer.`);
+    if (blockStartsAt < anchor.readyAt) reasons.push(`There is not enough time to travel from the ${anchor.type === "operating_base" ? "operating base" : "previous appointment"} and include the ${bufferMinutes}-minute buffer.`);
     if (blockEndsAt > window.close) reasons.push("The job would finish after operating hours.");
     const conflictingBooking = busyBookings.find((item) => overlaps(blockStartsAt, blockEndsAt, item));
     if (conflictingBooking) reasons.push(`It conflicts with ${conflictingBooking.customerName}’s existing appointment or its outbound travel time.`);

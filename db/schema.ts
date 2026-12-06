@@ -216,11 +216,17 @@ export const bookingBlocks = sqliteTable(
   (table) => [index("booking_blocks_starts_at_idx").on(table.startsAt)],
 );
 
-/** One-row dispatch policy and the most recent consented technician location. */
+/** One-row dispatch and lockout pricing settings. */
 export const dispatchSettings = sqliteTable("dispatch_settings", {
   id: text("id").primaryKey(),
   operatingBasePostcode: text("operating_base_postcode").notNull().default("GU2 7UU"),
   lockoutCoverageMinutes: integer("lockout_coverage_minutes").notNull().default(50),
+  basePence: integer("lockout_base_pence").notNull().default(9000),
+  travelSurchargePence: integer("lockout_travel_surcharge_pence").notNull().default(1000),
+  eveningSurchargePence: integer("lockout_evening_surcharge_pence").notNull().default(1000),
+  spareKeyLockoutBasisPoints: integer("spare_key_lockout_basis_points").notNull().default(5000),
+  allKeysLostSurchargePence: integer("lockout_all_keys_lost_surcharge_pence").notNull().default(5000),
+  // Legacy columns retained for compatibility with earlier deployments.
   liveLocationTrackingEnabled: integer("live_location_tracking_enabled", { mode: "boolean" }).notNull().default(false),
   trackingOnlyDuringOperatingHours: integer("tracking_only_during_operating_hours", { mode: "boolean" }).notNull().default(true),
   defaultBufferMinutes: integer("default_buffer_minutes").notNull().default(15),
