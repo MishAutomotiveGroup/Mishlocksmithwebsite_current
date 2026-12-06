@@ -194,10 +194,6 @@ export default function VehicleLockoutPage() {
         </div>
       </section>
 
-      <section className="bg-[#171C22] px-4 pb-8" data-testid="section-photo-collage">
-        <PhotoCollage />
-      </section>
-
       {/* ── NEED HELP NOW? ────────────────────────────────────────────────── */}
       <section className="py-12 px-4 bg-[#F4F6F8]" data-testid="section-spare-key-prompt">
         <div className="max-w-2xl mx-auto">
@@ -285,6 +281,16 @@ export default function VehicleLockoutPage() {
           <p className="text-xs text-[#171C22]/50 border-l-2 border-[#1677FF] pl-3 max-w-2xl">
             We may need to confirm you are entitled to access the vehicle before entry.
           </p>
+        </div>
+      </section>
+
+      <section
+        aria-label="Vehicle entry photos"
+        className="border-y border-[#171C22]/10 bg-white px-4 py-9 lg:py-14"
+        data-testid="section-photo-collage"
+      >
+        <div className="mx-auto lg:w-[70%]">
+          <PhotoCollage />
         </div>
       </section>
 
