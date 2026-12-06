@@ -92,6 +92,10 @@ export default function VehicleLockoutPage() {
           >
             <img src="/images/technician-hero.png" alt="" className="w-full h-full object-cover object-[center_18%] md:object-[center_34%]" loading="eager" fetchPriority="high" decoding="sync" />
           </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-32 bg-linear-to-b from-transparent to-[#171C22] lg:block"
+          />
           <div className="block md:hidden absolute inset-0 pointer-events-none" aria-hidden="true" style={{ background: 'linear-gradient(to right, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.35) 45%, transparent 70%)' }} />
           <div className="absolute inset-0 hidden pointer-events-none md:block lg:hidden" aria-hidden="true" style={{ background: "linear-gradient(to right, #171C22 30%, rgba(23,28,34,0.8) 50%, rgba(23,28,34,0.5) 62%, transparent 80%)" }} />
 
@@ -192,7 +196,7 @@ export default function VehicleLockoutPage() {
 
       <section
         aria-label="Vehicle entry photos"
-        className="bg-[#F4F6F8] px-4 pb-8 pt-16 lg:pb-10 lg:pt-24"
+        className="bg-[#F4F6F8] px-4 pb-8 pt-16 lg:bg-[#171C22] lg:pb-10 lg:pt-24"
         data-testid="section-photo-collage"
       >
         <div className="mx-auto lg:w-[70%]">
