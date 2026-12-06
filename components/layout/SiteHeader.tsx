@@ -59,12 +59,12 @@ export default function SiteHeader() {
 
       {/* ── Compact header row ──────────────────────────────────────────── */}
       <header className="bg-[#171C22]">
-        <div className="max-w-[1150px] mx-auto flex items-center h-[77px] px-3 gap-2">
+        <div className="mx-auto flex h-[var(--site-header-height)] max-w-[1150px] items-center gap-2 px-3 lg:max-w-none">
 
           {/* Logo */}
           <Link
             href="/"
-            className="flex flex-1 md:flex-none items-center h-[77px] min-w-0 md:w-[280px]"
+            className="flex h-full min-w-0 flex-1 items-center md:w-[280px] md:flex-none"
             aria-label="Mish Auto Locksmiths — home"
             data-testid="header-logo"
           >

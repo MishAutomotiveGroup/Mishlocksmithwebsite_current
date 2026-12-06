@@ -82,9 +82,9 @@ export default function VehicleLockoutPage() {
     >
 
       {/* ── HERO ──────────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-[#171C22] text-white lg:grid lg:grid-cols-[minmax(0,40%)_minmax(0,60%)]" data-testid="section-hero">
+      <section className="relative overflow-hidden bg-[#171C22] text-white lg:grid lg:min-h-[calc(100svh-var(--site-header-height))] lg:grid-cols-[minmax(0,60%)_minmax(0,40%)]" data-testid="section-hero">
 
-        <div className="relative lg:col-start-2 lg:row-start-1">
+        <div className="relative">
           <div
             className="pointer-events-none absolute inset-y-0 right-0 w-[64%] min-[360px]:w-[70%] md:w-[60%] md:max-w-[900px]"
             aria-hidden="true"
@@ -151,8 +151,8 @@ export default function VehicleLockoutPage() {
           </div>
         </div>
 
-        <div className="relative z-10 mx-auto max-w-[1150px] px-4 md:px-6 lg:col-start-1 lg:row-start-1 lg:mx-0 lg:max-w-none lg:bg-[#F4F6F8]">
-          <div className="pb-4 md:max-w-[55%] lg:ml-auto lg:max-w-lg">
+        <div className="relative z-10 mx-auto max-w-[1150px] px-4 md:px-6 lg:mx-0 lg:max-w-none lg:bg-[#F4F6F8]">
+          <div className="pb-4 md:max-w-[55%] lg:mx-auto lg:max-w-lg">
             <div className="relative isolate mb-4 py-5 sm:py-7 lg:pb-0 lg:pt-8">
               <div aria-hidden="true" className="absolute inset-y-0 -inset-x-[100vw] -z-10 bg-[#F4F6F8] lg:hidden" />
               <VehicleLockoutQuote ref={quoteRef} />

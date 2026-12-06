@@ -26,7 +26,7 @@ export default function PageLayout({ children, meta, stickyBar }: PageLayoutProp
 function PageLayoutContent({ children, meta, stickyBar }: PageLayoutProps) {
   const callAvailable = useCallAvailability();
   return (
-    <div className={`min-h-screen flex flex-col bg-[#F4F6F8] ${callAvailable ? "calls-available" : "calls-unavailable"}`}>
+    <div className={`min-h-screen flex flex-col bg-[#F4F6F8] [--site-header-height:77px] ${callAvailable ? "calls-available" : "calls-unavailable"}`}>
       <SEOMeta {...meta} />
       <SiteHeader />
       <div aria-hidden="true" className="h-px bg-[#171C22] pointer-events-none" />
