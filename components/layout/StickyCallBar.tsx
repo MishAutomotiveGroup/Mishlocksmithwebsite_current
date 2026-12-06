@@ -1,7 +1,7 @@
-import { Phone, MessageCircle } from "lucide-react";
+import { Phone, MessageCircle, Search } from "lucide-react";
 import { siteContent } from "@/content/siteContent";
 import { trackCallClick, trackWhatsAppClick } from "@/lib/analytics";
-import { CallLink, useCallAvailability } from "@/components/contact/CallAvailability";
+import { useCallAvailability } from "@/components/contact/CallAvailability";
 
 const hasPhone = siteContent.business.phone !== "PHONE_NUMBER_PLACEHOLDER";
 const phoneHref = hasPhone
@@ -14,9 +14,16 @@ const lockoutWhatsAppHref = siteContent.business.whatsappEnabled
   ? `https://wa.me/${siteContent.business.whatsappNumber}?text=${encodeURIComponent(lockoutWhatsAppMsg)}`
   : "/contact";
 
-export default function StickyCallBar() {
+interface StickyCallBarProps {
+  whatsappHref?: string;
+}
+
+const actionClassName = "flex flex-1 items-center justify-center gap-2 rounded px-3 py-3 min-h-[52px] text-sm font-bold transition-colors active:scale-[0.99]";
+const primaryClassName = "bg-[#1677FF] text-[#171C22] hover:bg-[#0D63DA]";
+const secondaryClassName = "bg-white/10 text-white hover:bg-white/20";
+
+export default function StickyCallBar({ whatsappHref }: StickyCallBarProps) {
   const callAvailable = useCallAvailability();
-  if (!callAvailable && !siteContent.business.whatsappEnabled) return null;
 
   return (
     <div
@@ -24,28 +31,38 @@ export default function StickyCallBar() {
       data-testid="sticky-call-bar"
     >
       <div className="flex items-center gap-3">
-        <CallLink
-          href={phoneHref}
-          onClick={() => trackCallClick("sticky")}
-          className="flex-1 flex items-center justify-center gap-2 bg-[#1677FF] text-[#171C22] font-bold text-base rounded py-3 min-h-[52px] hover:bg-[#0D63DA] transition-colors active:scale-[0.99]"
-          data-testid="button-call-sticky"
-        >
-          <Phone size={18} />
-          Call Now
-        </CallLink>
-        {siteContent.business.whatsappEnabled && (
+        {callAvailable && (
           <a
-            href={lockoutWhatsAppHref}
-            onClick={() => trackWhatsAppClick("sticky-lockout")}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex flex-1 items-center justify-center gap-2 bg-white/10 text-white font-semibold text-sm rounded py-3 px-4 min-h-[52px] hover:bg-white/20 transition-colors active:scale-[0.99]"
-            data-testid="button-whatsapp-sticky-lockout"
+            href={phoneHref}
+            onClick={() => trackCallClick(whatsappHref ? "sticky-spare-key" : "sticky")}
+            className={`${actionClassName} ${primaryClassName}`}
+            data-testid="button-call-sticky"
           >
-            <MessageCircle size={18} />
-            <span>WhatsApp</span>
+            <Phone size={18} aria-hidden="true" />
+            Call Now
           </a>
         )}
+        {!callAvailable && siteContent.business.whatsappEnabled && (
+          <a
+            href={whatsappHref ?? lockoutWhatsAppHref}
+            onClick={() => trackWhatsAppClick(whatsappHref ? "sticky-spare-key" : "sticky-lockout")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${actionClassName} ${secondaryClassName}`}
+            data-testid="button-whatsapp-sticky"
+          >
+            <MessageCircle size={18} aria-hidden="true" />
+            WhatsApp
+          </a>
+        )}
+        <a
+          href="/services"
+          className={`${actionClassName} ${callAvailable ? secondaryClassName : primaryClassName}`}
+          data-testid="button-instant-quote-sticky"
+        >
+          <Search size={18} aria-hidden="true" />
+          Instant Quote
+        </a>
       </div>
     </div>
   );

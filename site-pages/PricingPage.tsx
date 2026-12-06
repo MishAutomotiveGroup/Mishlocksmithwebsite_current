@@ -4,7 +4,7 @@ import { Phone, CheckCircle, MessageCircle, ChevronRight } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import { CallLink } from "@/components/contact/CallAvailability";
 import AvailabilityIndicator from "@/components/sections/AvailabilityIndicator";
-import StickyWhatsAppBar from "@/components/layout/StickyWhatsAppBar";
+import StickyCallBar from "@/components/layout/StickyCallBar";
 import { siteContent } from "@/content/siteContent";
 import { trackCallClick, trackWhatsAppClick, trackEvent } from "@/lib/analytics";
 import InstantQuoteLink from "@/components/sections/InstantQuoteLink";
@@ -70,6 +70,7 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 export default function PricingPage() {
   return (
     <PageLayout
+      stickyBar={<StickyCallBar whatsappHref={whatsappHref} />}
       meta={{
         title: "Pricing | Mish Auto Locksmiths",
         description:
@@ -373,8 +374,6 @@ export default function PricingPage() {
           </div>
         </div>
       </section>
-
-      <StickyWhatsAppBar whatsappHref={whatsappHref} />
 
     </PageLayout>
   );

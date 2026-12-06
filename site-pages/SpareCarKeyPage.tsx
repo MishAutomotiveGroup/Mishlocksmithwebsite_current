@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import { CallLink } from "@/components/contact/CallAvailability";
-import StickyWhatsAppBar from "@/components/layout/StickyWhatsAppBar";
+import StickyCallBar from "@/components/layout/StickyCallBar";
 import AvailabilityIndicator from "@/components/sections/AvailabilityIndicator";
 import PhotoCollage from "@/components/sections/PhotoCollage";
 import VehicleQuoteSearch from "@/components/sections/VehicleQuoteSearch";
@@ -84,7 +84,7 @@ export default function SpareCarKeyPage() {
         ogDescription:
           "Mobile spare car key service across Surrey. Send your vehicle details for a quote before dispatch.",
       }}
-      stickyBar={<StickyWhatsAppBar whatsappHref={whatsappUrl} />}
+      stickyBar={<StickyCallBar whatsappHref={whatsappUrl} />}
     >
 
       {/* ── HERO ──────────────────────────────────────────────────────────── */}

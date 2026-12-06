@@ -63,6 +63,28 @@ test("distinguishes temporarily unavailable calls from being outside opening hou
   assert.equal((await availability({ blocks: [{}] })(withinHours)).reason, "blocked");
 });
 
+test("the mobile sticky bar always offers a Services quote and switches the contact action", () => {
+  for (const available of [true, false]) {
+    const { default: StickyCallBar } = loadModule("components/layout/StickyCallBar.tsx", {
+      "@/components/contact/CallAvailability": { useCallAvailability: () => available },
+      "@/content/siteContent": { siteContent: { business: { phone: "+44 1234567890", whatsappEnabled: true, whatsappNumber: "441234567890" } } },
+      "@/lib/analytics": {},
+    });
+    const rendered = renderToStaticMarkup(createElement(StickyCallBar, {
+      whatsappHref: "https://wa.me/441234567890?text=Spare%20key",
+    }));
+
+    assert.match(rendered, /href="\/services"[^>]*data-testid="button-instant-quote-sticky"[^>]*>.*Instant Quote<\/a>/);
+    if (available) {
+      assert.match(rendered, /href="tel:\+441234567890"[^>]*>.*Call Now<\/a>/);
+      assert.doesNotMatch(rendered, /href="https:\/\/wa\.me\//);
+    } else {
+      assert.match(rendered, /href="https:\/\/wa\.me\/441234567890\?text=Spare%20key"[^>]*>.*WhatsApp<\/a>/);
+      assert.doesNotMatch(rendered, /href="tel:/);
+    }
+  }
+});
+
 test("closed quote notice offers a WhatsApp reply tomorrow and the call link renders nothing", () => {
   const { CallLink } = loadModule("components/contact/CallAvailability.tsx");
   const notice = loadModule("components/contact/ClosedQuoteNotice.tsx", {

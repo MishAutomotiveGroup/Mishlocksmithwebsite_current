@@ -3,7 +3,7 @@ import { Phone, CheckCircle, MessageCircle } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import { CallLink } from "@/components/contact/CallAvailability";
 import AvailabilityIndicator from "@/components/sections/AvailabilityIndicator";
-import StickyWhatsAppBar from "@/components/layout/StickyWhatsAppBar";
+import StickyCallBar from "@/components/layout/StickyCallBar";
 import { siteContent } from "@/content/siteContent";
 import { trackCallClick, trackWhatsAppClick, trackEvent } from "@/lib/analytics";
 import InstantQuoteLink from "@/components/sections/InstantQuoteLink";
@@ -39,6 +39,7 @@ const trustPoints = [
 export default function ServicesPage() {
   return (
     <PageLayout
+      stickyBar={<StickyCallBar whatsappHref={whatsappHref} />}
       meta={{
         title: "Services | Mish Auto Locksmiths",
         description:
@@ -212,8 +213,6 @@ export default function ServicesPage() {
           </div>
         </div>
       </section>
-
-      <StickyWhatsAppBar whatsappHref={whatsappHref} />
 
     </PageLayout>
   );

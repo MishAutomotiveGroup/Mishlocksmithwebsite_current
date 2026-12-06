@@ -7,7 +7,7 @@ import {
 import PageLayout from "@/components/layout/PageLayout";
 import { CallLink } from "@/components/contact/CallAvailability";
 import AvailabilityIndicator from "@/components/sections/AvailabilityIndicator";
-import StickyWhatsAppBar from "@/components/layout/StickyWhatsAppBar";
+import StickyCallBar from "@/components/layout/StickyCallBar";
 import { siteContent } from "@/content/siteContent";
 import { trackCallClick, trackWhatsAppClick, trackEvent } from "@/lib/analytics";
 import InstantQuoteLink from "@/components/sections/InstantQuoteLink";
@@ -77,6 +77,7 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 export default function AboutPage() {
   return (
     <PageLayout
+      stickyBar={<StickyCallBar whatsappHref={whatsappHref} />}
       meta={{
         title: "About | Mish Auto Locksmiths — Guildford",
         description:
@@ -423,8 +424,6 @@ export default function AboutPage() {
           </div>
         </div>
       </section>
-
-      <StickyWhatsAppBar whatsappHref={whatsappHref} />
 
     </PageLayout>
   );
