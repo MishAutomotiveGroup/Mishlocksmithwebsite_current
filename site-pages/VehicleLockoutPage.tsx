@@ -82,73 +82,75 @@ export default function VehicleLockoutPage() {
       {/* ── HERO ──────────────────────────────────────────────────────────── */}
       <section className="relative overflow-hidden bg-[#171C22] text-white" data-testid="section-hero">
 
-        <div
-          className="pointer-events-none absolute top-0 right-0 h-[400px] w-[64%] min-[360px]:w-[70%] md:w-[60%] md:max-w-[900px]"
-          aria-hidden="true"
-          style={{
-            WebkitMaskImage: 'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.6) 25%, black 55%)',
-            maskImage: 'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.6) 25%, black 55%)',
-            background: 'black',
-          }}
-        >
-          <img src="/images/technician-hero.png" alt="" className="w-full h-full object-cover object-[center_18%] md:object-[center_34%]" loading="eager" fetchPriority="high" decoding="sync" />
-        </div>
-        <div className="block md:hidden absolute top-0 inset-x-0 h-[400px] pointer-events-none" aria-hidden="true" style={{ background: 'linear-gradient(to right, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.35) 45%, transparent 70%)' }} />
-        <div className="hidden md:block absolute inset-0 pointer-events-none" aria-hidden="true" style={{ background: "linear-gradient(to right, #171C22 30%, rgba(23,28,34,0.8) 50%, rgba(23,28,34,0.5) 62%, transparent 80%)" }} />
+        <div className="relative">
+          <div
+            className="pointer-events-none absolute inset-y-0 right-0 w-[64%] min-[360px]:w-[70%] md:w-[60%] md:max-w-[900px]"
+            aria-hidden="true"
+            style={{
+              WebkitMaskImage: 'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.6) 25%, black 55%)',
+              maskImage: 'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.6) 25%, black 55%)',
+              background: 'black',
+            }}
+          >
+            <img src="/images/technician-hero.png" alt="" className="w-full h-full object-cover object-[center_18%] md:object-[center_34%]" loading="eager" fetchPriority="high" decoding="sync" />
+          </div>
+          <div className="block md:hidden absolute inset-0 pointer-events-none" aria-hidden="true" style={{ background: 'linear-gradient(to right, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.35) 45%, transparent 70%)' }} />
+          <div className="hidden md:block absolute inset-0 pointer-events-none" aria-hidden="true" style={{ background: "linear-gradient(to right, #171C22 30%, rgba(23,28,34,0.8) 50%, rgba(23,28,34,0.5) 62%, transparent 80%)" }} />
 
-        {/* Content */}
-        <div className="relative z-10 max-w-[1150px] mx-auto px-4 md:px-6">
-          <div className="pb-4 md:max-w-[55%]">
-            <div className="flex min-h-[400px] flex-col pt-7 md:pt-10">
+          <div className="relative z-10 mx-auto max-w-[1150px] px-4 md:px-6">
+            <div className="flex min-h-[400px] flex-col pt-7 md:max-w-[55%] md:pt-10">
+              <h1 className="mb-1 text-4xl font-bold leading-tight text-white sm:text-5xl">
+                Locked Out of Your Car?
+              </h1>
 
-            <h1 className="mb-1 text-4xl font-bold leading-tight text-white sm:text-5xl">
-              Locked Out of Your Car?
-            </h1>
-
-            <Link
-              href="/spare-car-key"
-              className="group mb-2 w-fit max-w-[54%] rounded-sm py-1 text-xs leading-snug text-[#b6bec8] text-shadow-sm text-shadow-black transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 sm:text-sm md:max-w-full"
-            >
-              <span className="block text-pretty font-medium">Looking for a spare car key instead?</span>{" "}
-              <span className="block text-pretty underline-offset-2 group-hover:underline group-focus-visible:underline">
-                Click here to visit our spare car key{" "}
-                <span className="whitespace-nowrap">
-                  page <ArrowRight aria-hidden="true" className="inline size-[0.85em] align-[-0.08em]" />
+              <Link
+                href="/spare-car-key"
+                className="group mb-2 w-fit max-w-[54%] rounded-sm py-1 text-xs leading-snug text-[#b6bec8] text-shadow-sm text-shadow-black transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 sm:text-sm md:max-w-full"
+              >
+                <span className="block text-pretty font-medium">Looking for a spare car key instead?</span>{" "}
+                <span className="block text-pretty underline-offset-2 group-hover:underline group-focus-visible:underline">
+                  Click here to visit our spare car key{" "}
+                  <span className="whitespace-nowrap">
+                    page <ArrowRight aria-hidden="true" className="inline size-[0.85em] align-[-0.08em]" />
+                  </span>
                 </span>
-              </span>
-            </Link>
+              </Link>
 
-            <p className="mb-1 w-fit text-xs leading-snug font-semibold text-[#1677FF] min-[400px]:text-sm">
-              We can unlock your vehicle{" "}<br />
-              with no damage.
-            </p>
-
-            <div className="max-w-[54%] md:max-w-none">
-              <p className="text-white/60 text-xs md:text-sm leading-relaxed mb-3">
-                Fast, professional vehicle entry across Surrey.
+              <p className="mb-1 w-fit text-xs leading-snug font-semibold text-[#1677FF] min-[400px]:text-sm">
+                We can unlock your vehicle{" "}<br />
+                with no damage.
               </p>
 
-              {/* Reassurance ticks */}
-              <div className="flex flex-col gap-[6.5px] mb-4">
-                {([
-                  ["Immediate non-destructive\nvehicle entry", <>Immediate non-destructive<br />vehicle entry</>],
-                  ["Live ETA before we travel", "Live ETA before we travel"],
-                  ["Local mobile auto locksmith", "Local mobile auto locksmith"],
-                ] as [string, React.ReactNode][]).map(([key, label]) => (
-                  <span key={key} className="inline-flex items-start gap-1.5 text-[11px] text-white/80">
-                    <CheckCircle size={10} className="text-[#1677FF] shrink-0 mt-[1px]" />
-                    {label}
-                  </span>
-                ))}
+              <div className="max-w-[54%] md:max-w-none">
+                <p className="text-white/60 text-xs md:text-sm leading-relaxed mb-3">
+                  Fast, professional vehicle entry across Surrey.
+                </p>
+
+                {/* Reassurance ticks */}
+                <div className="flex flex-col gap-[6.5px] mb-4">
+                  {([
+                    ["Immediate non-destructive\nvehicle entry", <>Immediate non-destructive<br />vehicle entry</>],
+                    ["Live ETA before we travel", "Live ETA before we travel"],
+                    ["Local mobile auto locksmith", "Local mobile auto locksmith"],
+                  ] as [string, React.ReactNode][]).map(([key, label]) => (
+                    <span key={key} className="inline-flex items-start gap-1.5 text-[11px] text-white/80">
+                      <CheckCircle size={10} className="text-[#1677FF] shrink-0 mt-[1px]" />
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Availability */}
+              <div className="mt-auto">
+                <OpenIndicator />
               </div>
             </div>
+          </div>
+        </div>
 
-            {/* Availability */}
-            <div className="mt-auto">
-              <OpenIndicator />
-            </div>
-            </div>
-
+        <div className="relative z-10 max-w-[1150px] mx-auto px-4 md:px-6">
+          <div className="pb-4 md:max-w-[55%]">
             <div className="relative isolate mb-4 py-5 sm:py-7">
               <div aria-hidden="true" className="absolute inset-y-0 -inset-x-[100vw] -z-10 bg-[#F4F6F8]" />
               <VehicleLockoutQuote ref={quoteRef} />
