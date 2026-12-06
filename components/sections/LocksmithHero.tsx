@@ -94,7 +94,7 @@ export default function LocksmithHero({
 
         <div className={`relative z-10 mx-auto max-w-[1150px] px-4 md:px-6 lg:mx-0 lg:max-w-none ${lightQuoteBackdrop ? "lg:bg-[#F4F6F8]" : ""}`}>
           <div className={`pb-4 lg:mx-auto lg:max-w-lg ${intro ? "md:mx-auto md:max-w-xl" : "md:max-w-[55%]"}`}>
-            <div className="relative isolate mb-4 py-5 sm:py-7 lg:pb-0 lg:pt-8">
+            <div className={`relative isolate mb-4 lg:pb-0 lg:pt-8 ${intro ? "pb-5 pt-2 sm:pb-7 sm:pt-3" : "py-5 sm:py-7"}`}>
               {lightQuoteBackdrop && (
                 <div aria-hidden="true" className="absolute inset-y-0 -inset-x-[100vw] -z-10 bg-[#F4F6F8] lg:hidden" />
               )}

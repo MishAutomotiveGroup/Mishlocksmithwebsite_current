@@ -58,7 +58,7 @@ test("renders production website metadata", async (t) => {
   assert.doesNotMatch(html, developmentPreviewMeta);
   assert.match(html, /https:\/\/mishautolocksmiths\.co\.uk/i);
 
-  await t.test("shows the homepage unlocking photo and both quote choices on initial render", () => {
+  await t.test("shows the homepage collage and both quote choices on initial render", () => {
     const hero = html.split('data-testid="section-hero">')[1]?.split('data-testid="section-photo-collage"')[0];
     assert.ok(hero);
     assert.match(hero.replace(/<!--.*?-->|<[^>]*>/gs, ""), /Mobile Auto Locksmith Across Surrey/);
@@ -68,8 +68,15 @@ test("renders production website metadata", async (t) => {
     assert.match(quote, /href="\/vehicle-lockout"/);
     assert.match(quote, /href="\/spare-car-key"/);
     assert.doesNotMatch(quote, /<button\b/);
-    assert.match(hero, /alt="Mishkah unlocking a black car at the driver’s door"/);
-    assert.match(hero, /src="[^"]*%2Fimages%2Fjob2\.png/);
+    const quoteButton = hero.match(/<a\b[^>]*data-testid="button-instant-quote-hero"[^>]*>.*?<\/a>/s)?.[0];
+    assert.ok(quoteButton);
+    assert.match(quoteButton, /href="#instant-quote"/);
+    assert.match(quoteButton, /Get instant quote/);
+    const collage = hero.split('data-testid="home-hero-collage">')[1]?.split('id="instant-quote"')[0];
+    assert.ok(collage);
+    assert.ok(hero.indexOf(quoteButton) < hero.indexOf('data-testid="home-hero-collage"'));
+    const photos = [...collage.matchAll(/\bsrc="[^"]*%2Fimages%2F([^&"]+)/g)].map(([, file]) => file);
+    assert.deepEqual(photos, ["job2.png", "hero-key-white-car.webp", "hero-key-beige-car.webp", "job7.png"]);
     assert.match(hero, /No call-out fee/);
   });
 });

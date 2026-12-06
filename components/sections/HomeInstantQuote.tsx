@@ -26,7 +26,8 @@ export default function HomeInstantQuote() {
     <section
       id="instant-quote"
       aria-labelledby="home-quote-heading"
-      className="scroll-mt-24 rounded-xl border border-[#1677FF]/20 bg-white p-4 text-[#171C22] shadow-sm sm:p-5"
+      tabIndex={-1}
+      className="scroll-mt-[calc(var(--site-header-height)+0.75rem)] rounded-xl border border-[#1677FF]/20 bg-white p-4 text-[#171C22] shadow-sm sm:p-5"
       data-testid="section-home-instant-quote"
     >
       <h2 id="home-quote-heading" className="text-[1.65rem] leading-tight font-extrabold tracking-tight text-[#0754B8] sm:text-3xl">

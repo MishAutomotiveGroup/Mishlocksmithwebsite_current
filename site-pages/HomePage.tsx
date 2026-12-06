@@ -1,4 +1,4 @@
-import { CheckCircle, Phone } from "lucide-react";
+import { CheckCircle, Phone, Search } from "lucide-react";
 import Image from "next/image";
 import PageLayout from "@/components/layout/PageLayout";
 import ServiceCoverageSection from "@/components/sections/ServiceCoverageSection";
@@ -25,9 +25,16 @@ const homeHeroBenefits = [
   "No call-out fee",
 ];
 
+const homeHeroPhotos = [
+  { src: "/images/job2.png", alt: "Mishkah unlocking a black car", position: "object-top" },
+  { src: "/images/hero-key-white-car.webp", alt: "Car key fob held in front of a white car", position: "object-bottom" },
+  { src: "/images/hero-key-beige-car.webp", alt: "Car key fob held in front of a beige car", position: "object-bottom" },
+  { src: "/images/job7.png", alt: "Mishkah working on a driver's door lock", position: "object-center" },
+];
+
 function HomeHeroIntro() {
   return (
-    <div className="grid content-center items-center gap-5 bg-[#171C22] px-4 pt-6 sm:px-8 md:grid-cols-[minmax(0,47%)_minmax(0,1fr)] md:py-8 lg:px-6 xl:gap-6 xl:px-9">
+    <div className="grid content-center items-center gap-5 bg-[#171C22] px-4 pt-6 pb-2 sm:px-8 sm:pb-3 md:grid-cols-[minmax(0,47%)_minmax(0,1fr)] md:pt-8 lg:px-6 lg:pb-8 xl:gap-6 xl:px-9">
       <div>
         <p className="mb-2 text-sm font-semibold text-[#E2EAF5]">Based in Guildford</p>
         <h1 className="font-extrabold leading-[1.02] tracking-tight text-[#63ABFF] [font-size:clamp(2rem,9.5vw,3.75rem)] md:[font-size:clamp(2rem,5.5vw,3.75rem)] lg:[font-size:clamp(2rem,3.35vw,3.75rem)]">
@@ -51,16 +58,39 @@ function HomeHeroIntro() {
         </div>
         <div className="mt-2 w-fit empty:hidden"><OpenIndicator /></div>
       </div>
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl md:aspect-square">
-        <Image
-          src="/images/job2.png"
-          alt="Mishkah unlocking a black car at the driver’s door"
-          fill
-          sizes="(min-width: 1024px) 32vw, (min-width: 768px) 50vw, calc(100vw - 2rem)"
-          className="object-cover object-top"
-          loading="eager"
-          fetchPriority="high"
-        />
+      <div className="grid gap-3">
+        <a
+          href="#instant-quote"
+          onClick={(event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            const quote = document.getElementById("instant-quote");
+            if (!quote) return;
+            event.preventDefault();
+            quote.focus({ preventScroll: true });
+            quote.scrollIntoView({
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+            });
+          }}
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#1677FF] px-4 py-2.5 text-base font-bold text-[#171C22] transition-colors hover:bg-[#589FFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A4CDFF]"
+          data-testid="button-instant-quote-hero"
+        >
+          <Search aria-hidden="true" size={18} />
+          Get instant quote
+        </a>
+        <div className="grid aspect-[4/3] w-full grid-cols-2 grid-rows-2 gap-1 overflow-hidden rounded-xl md:aspect-square" data-testid="home-hero-collage">
+          {homeHeroPhotos.map(({ src, alt, position }) => (
+            <div key={src} className="relative min-h-0">
+              <Image
+                src={src}
+                alt={alt}
+                fill
+                sizes="(min-width: 1024px) 16vw, (min-width: 768px) 25vw, calc(50vw - 1rem)"
+                className={`object-cover ${position}`}
+                loading="eager"
+              />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
