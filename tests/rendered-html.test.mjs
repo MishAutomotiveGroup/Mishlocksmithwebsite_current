@@ -58,11 +58,13 @@ test("renders production website metadata", async (t) => {
   assert.doesNotMatch(html, developmentPreviewMeta);
   assert.match(html, /https:\/\/mishautolocksmiths\.co\.uk/i);
 
-  await t.test("places the service chooser in the homepage hero and omits the portrait", () => {
+  await t.test("shows the homepage quote button before revealing the service choices", () => {
     const hero = html.split('data-testid="section-hero">')[1]?.split('data-testid="section-photo-collage"')[0];
     assert.ok(hero);
     assert.match(hero, /Mobile Auto Locksmith Across Surrey/);
     assert.match(hero, /id="instant-quote"/);
+    assert.match(hero, /<button\b[^>]*>.*?Get instant quote<\/button>/s);
+    assert.doesNotMatch(hero, /What service do you need\?|Find my vehicle and key options/);
     assert.doesNotMatch(hero, /src="\/images\/technician-hero\.png"/);
   });
 });

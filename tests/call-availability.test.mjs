@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import vm from "node:vm";
-import { createElement } from "react";
+import { createElement, useEffect, useRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Router } from "wouter";
 import ts from "typescript";
@@ -98,11 +98,13 @@ test("the mobile sticky bar always offers a quote on the relevant service page a
   }
 });
 
-test("the homepage instant-quote choices link directly to the two service pages", () => {
+test("the revealed homepage instant-quote choices link directly to the two service pages", () => {
   const { default: HomeInstantQuote } = loadModule("components/sections/HomeInstantQuote.tsx", {
     "@/lib/analytics": {},
+    react: { useEffect, useRef, useState: () => [true] },
   });
   const rendered = renderToStaticMarkup(createElement(Router, { ssrPath: "/" }, createElement(HomeInstantQuote)));
+  assert.doesNotMatch(rendered, /<button\b/);
   assert.match(rendered, /<a[^>]*href="\/vehicle-lockout"[^>]*>.*?Vehicle lockout.*?<\/a>/);
   assert.match(rendered, /<a[^>]*href="\/spare-car-key"[^>]*>.*?Spare or replacement key.*?<\/a>/);
 });

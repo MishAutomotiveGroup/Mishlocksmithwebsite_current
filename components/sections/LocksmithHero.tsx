@@ -47,8 +47,8 @@ export default function LocksmithHero({
           </>
         )}
 
-        <div className={`relative z-10 mx-auto max-w-[1150px] px-4 md:px-6 lg:mx-0 ${showPortrait ? "lg:pl-6 lg:pr-0" : "w-full lg:pl-[clamp(1.5rem,6vw,7rem)]"}`}>
-          <div className={`flex flex-col pt-7 md:pt-10 ${showPortrait ? "min-h-[400px] md:max-w-[55%] lg:max-w-[51%] lg:pb-6" : "max-w-lg pb-5 lg:py-12"}`}>
+        <div className={`relative z-10 mx-auto max-w-[1150px] px-4 md:px-6 ${showPortrait ? "lg:mx-0 lg:pl-6 lg:pr-0" : "w-full"}`}>
+          <div className={`flex flex-col pt-7 md:pt-10 ${showPortrait ? "min-h-[400px] md:max-w-[55%] lg:max-w-[51%] lg:pb-6" : "mx-auto max-w-lg items-center pb-5 text-center lg:py-12"}`}>
             <h1 className="mb-1 text-4xl font-bold leading-tight text-white sm:text-5xl lg:text-4xl xl:text-5xl">
               {title}
             </h1>
@@ -71,7 +71,7 @@ export default function LocksmithHero({
 
             <div className={showPortrait ? "max-w-[54%] md:max-w-none" : undefined}>
               <p className="text-white/60 text-xs md:text-sm leading-relaxed mb-3">{description}</p>
-              <ul className="flex flex-col gap-[6.5px] mb-4">
+              <ul className={`mb-4 flex flex-col gap-[6.5px] ${showPortrait ? "" : "items-center"}`}>
                 {benefits.map((label, index) => (
                   <li key={index} className="inline-flex items-start gap-1.5 text-[11px] text-white/80">
                     <CheckCircle size={10} aria-hidden="true" className="text-[#1677FF] shrink-0 mt-[1px]" />
