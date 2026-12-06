@@ -9,7 +9,7 @@ import { siteContent } from "@/content/siteContent";
 import { trackCallClick, trackWhatsAppClick } from "@/lib/analytics";
 import LocksmithHero from "@/components/sections/LocksmithHero";
 import {
-  LocksmithActionCard, LocksmithBenefits, LocksmithFaqs, LocksmithPhotos, LocksmithServicePrompt, LocksmithSteps,
+  LocksmithActionCard, LocksmithBenefits, LocksmithFaqs, LocksmithServicePrompt, LocksmithSteps,
 } from "@/components/sections/LocksmithPageSections";
 
 const phoneHref = `tel:${siteContent.business.phoneE164}`;
@@ -78,6 +78,7 @@ export default function SpareCarKeyPage() {
           "Remote and transponder keys",
           "Mobile key cutting and programming",
         ]}
+        quoteBackdrop="dark"
         quote={
           <section id="spare-key-quote" aria-labelledby="spare-key-quote-heading" className="scroll-mt-24">
             <VehicleQuoteSearch />
@@ -86,9 +87,8 @@ export default function SpareCarKeyPage() {
         phoneHref={phoneHref}
         whatsappHref={whatsappUrl}
         analyticsSource="spare-key-hero"
+        photoLabel="Mobile auto locksmith work"
       />
-
-      <LocksmithPhotos label="Mobile auto locksmith work" />
 
       <LocksmithServicePrompt
         testId="section-lockout-prompt"

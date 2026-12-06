@@ -10,7 +10,7 @@ import VehicleLockoutQuote, { type VehicleLockoutQuoteHandle } from "@/component
 import LockoutCoverageCheck from "@/components/booking/LockoutCoverageCheck";
 import LocksmithHero from "@/components/sections/LocksmithHero";
 import {
-  LocksmithActionCard, LocksmithBenefits, LocksmithFaqs, LocksmithPhotos, LocksmithServicePrompt, LocksmithSteps,
+  LocksmithActionCard, LocksmithBenefits, LocksmithFaqs, LocksmithServicePrompt, LocksmithSteps,
 } from "@/components/sections/LocksmithPageSections";
 
 const hasPhone = siteContent.business.phone !== "PHONE_NUMBER_PLACEHOLDER";
@@ -77,9 +77,8 @@ export default function VehicleLockoutPage() {
         phoneHref={phoneHref}
         whatsappHref={urgentWhatsAppHref}
         analyticsSource="lockout-hero"
+        photoLabel="Vehicle entry photos"
       />
-
-      <LocksmithPhotos label="Vehicle entry photos" />
 
       <LocksmithServicePrompt
         testId="section-spare-key-prompt"

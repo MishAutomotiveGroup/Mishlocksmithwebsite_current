@@ -8,7 +8,7 @@ import { trackCallClick, trackEvent } from "@/lib/analytics";
 import HomeInstantQuote from "@/components/sections/HomeInstantQuote";
 import LocksmithHero from "@/components/sections/LocksmithHero";
 import {
-  LocksmithActionCard, LocksmithBenefits, LocksmithFaqs, LocksmithPhotos, LocksmithServicePrompt, LocksmithSteps,
+  LocksmithActionCard, LocksmithBenefits, LocksmithFaqs, LocksmithServicePrompt, LocksmithSteps,
 } from "@/components/sections/LocksmithPageSections";
 
 const phoneHref = `tel:${siteContent.business.phoneE164}`;
@@ -79,10 +79,9 @@ export default function HomePage() {
         phoneHref={phoneHref}
         whatsappHref={whatsappUrl}
         analyticsSource="homepage-hero"
+        photoLabel="Mobile auto locksmith work"
         showPortrait={false}
       />
-
-      <LocksmithPhotos label="Mobile auto locksmith work" />
 
       <LocksmithServicePrompt
         testId="section-spare-key-prompt"

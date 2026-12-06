@@ -1,17 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { CheckCircle, ChevronRight } from "lucide-react";
 import { Link } from "wouter";
-import PhotoCollage from "@/components/sections/PhotoCollage";
-
-export function LocksmithPhotos({ label }: { label: string }) {
-  return (
-    <section aria-label={label} className="bg-[#171C22] px-4 pb-8 pt-16 lg:pb-10 lg:pt-24" data-testid="section-photo-collage">
-      <div className="mx-auto lg:w-[70%]">
-        <PhotoCollage />
-      </div>
-    </section>
-  );
-}
 
 export function LocksmithActionCard({
   testId, title, description, children,
