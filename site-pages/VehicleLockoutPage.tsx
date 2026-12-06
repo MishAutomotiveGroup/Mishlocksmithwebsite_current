@@ -21,12 +21,8 @@ const phoneHref = hasPhone
 const urgentMsg = encodeURIComponent(
   "Hi, I need help with a vehicle lockout.\n\nVehicle make:\nVehicle model:\nLocation:\nWhat happened:\n\nIs the key locked inside the vehicle? Yes / No\n\nMy name:\nBest contact number:"
 );
-const nonUrgentMsg = encodeURIComponent(
-  "Hi, I have a question about a vehicle lockout.\n\nVehicle make:\nVehicle model:\nLocation:\nWhat happened:\n\nMy name:\nBest contact number:"
-);
 const waBase = `https://wa.me/${siteContent.business.whatsappNumber}`;
 const urgentWhatsAppHref = `${waBase}?text=${urgentMsg}`;
-const nonUrgentWhatsAppHref = `${waBase}?text=${nonUrgentMsg}`;
 
 const pageFaqs = [
   {
@@ -194,6 +190,16 @@ export default function VehicleLockoutPage() {
         </div>
       </section>
 
+      <section
+        aria-label="Vehicle entry photos"
+        className="bg-[#F4F6F8] px-4 pb-8 pt-16 lg:pb-10 lg:pt-24"
+        data-testid="section-photo-collage"
+      >
+        <div className="mx-auto lg:w-[70%]">
+          <PhotoCollage />
+        </div>
+      </section>
+
       {/* ── NEED HELP NOW? ────────────────────────────────────────────────── */}
       <section className="py-12 px-4 bg-[#F4F6F8]" data-testid="section-spare-key-prompt">
         <div className="max-w-2xl mx-auto">
@@ -211,41 +217,6 @@ export default function VehicleLockoutPage() {
           </div>
         </div>
       </section>
-
-      {/* ── NOT URGENT? WHATSAPP ──────────────────────────────────────────── */}
-      {siteContent.business.whatsappEnabled && (
-        <section className="pb-10 px-4 bg-[#F4F6F8]" data-testid="section-not-urgent-whatsapp">
-          <div className="max-w-2xl mx-auto">
-            <div className="border border-[#171C22]/15 rounded-xl p-6 bg-white text-center">
-              <h3 className="text-base font-bold text-[#171C22] mb-1">Not Urgent?</h3>
-              <p className="text-sm text-[#171C22]/60 leading-relaxed mb-4 max-w-sm mx-auto">
-                For non-urgent questions, send us a WhatsApp message with your vehicle make, model, location and what has happened.
-              </p>
-              <div className="mx-auto flex max-w-xs flex-col gap-2">
-                <CallLink
-                  href={phoneHref}
-                  onClick={() => trackCallClick("lockout-contact")}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded bg-[#1677FF] px-5 py-2.5 text-sm font-bold text-[#171C22] transition-colors hover:bg-[#0D63DA]"
-                >
-                  <Phone size={16} /> Call Now
-                </CallLink>
-                <a
-                  href={nonUrgentWhatsAppHref}
-                  onClick={() => trackWhatsAppClick("lockout-not-urgent")}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 border border-[#1677FF] text-[#171C22] font-semibold text-sm rounded hover:bg-[#1677FF]/10 transition-colors min-h-[44px]"
-                  data-testid="button-whatsapp-not-urgent"
-                >
-                  <MessageCircle size={16} className="text-[#1677FF]" />
-                  Message us on WhatsApp
-                </a>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
 
       {/* ── WHAT HAPPENS WHEN YOU CALL ────────────────────────────────────── */}
       <section className="py-12 px-4 bg-[#F4F6F8]" data-testid="section-how-it-works">
@@ -281,16 +252,6 @@ export default function VehicleLockoutPage() {
           <p className="text-xs text-[#171C22]/50 border-l-2 border-[#1677FF] pl-3 max-w-2xl">
             We may need to confirm you are entitled to access the vehicle before entry.
           </p>
-        </div>
-      </section>
-
-      <section
-        aria-label="Vehicle entry photos"
-        className="border-y border-[#171C22]/10 bg-white px-4 py-9 lg:py-14"
-        data-testid="section-photo-collage"
-      >
-        <div className="mx-auto lg:w-[70%]">
-          <PhotoCollage />
         </div>
       </section>
 
