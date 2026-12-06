@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import { boolean as pgBoolean, check, date, index, integer as pgInteger, pgSchema, serial, text, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean as pgBoolean, check, date, index, integer as pgInteger, jsonb, pgSchema, serial, text, uniqueIndex } from "drizzle-orm/pg-core";
+import type { QuoteDetails } from "@/lib/quote-details";
 
 export const mishSchema = pgSchema("mish");
 const sqliteTable = mishSchema.table;
@@ -168,9 +169,7 @@ export const adminSessions = sqliteTable(
 );
 
 /**
- * A privacy-conscious record of each public quote lookup. It stores only the
- * vehicle details needed to follow up on a quote—no email address, telephone
- * number or other contact data is collected by the search form.
+ * The vehicle and job details supplied for a public quote lookup.
  */
 export const quoteSearches = sqliteTable(
   "quote_searches",
@@ -187,6 +186,7 @@ export const quoteSearches = sqliteTable(
     resultStatus: text("result_status").notNull(),
     sourcePage: text("source_page").notNull(),
     referenceNumber: integer("reference_number"),
+    details: jsonb("details").$type<QuoteDetails>(),
   },
   (table) => [
     index("quote_searches_created_at_idx").on(table.createdAt),
@@ -293,6 +293,7 @@ export const bookings = sqliteTable(
   {
     id: text("id").primaryKey(),
     referenceNumber: integer("reference_number"),
+    quoteSearchId: pgInteger("quote_search_id").references(() => quoteSearches.id, { onDelete: "set null" }),
     status: text("status").notNull().default("deposit_pending"),
     startsAt: text("starts_at").notNull(),
     appointmentAt: text("appointment_at"),
@@ -324,6 +325,7 @@ export const bookings = sqliteTable(
     index("bookings_starts_at_idx").on(table.startsAt),
     index("bookings_status_idx").on(table.status),
     uniqueIndex("bookings_reference_number_unique").on(table.referenceNumber),
+    index("bookings_quote_search_id_idx").on(table.quoteSearchId),
   ],
 );
 

@@ -184,7 +184,11 @@ export default function VehicleQuoteSearch() {
       const response = await fetch("/api/spare-key-quote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recordId, hasWorkingKey: workingKey === "yes", placeId, sessionToken }),
+        body: JSON.stringify({
+          recordId, hasWorkingKey: workingKey === "yes", placeId, sessionToken,
+          registration: searchMode === "registration" ? registrationVehicle?.registration : undefined,
+          vehicleYear: searchMode === "registration" ? registrationVehicle?.year : undefined,
+        }),
       });
       const result = (await response.json()) as QuoteResult & {
         error?: string;

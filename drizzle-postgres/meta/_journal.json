@@ -43,6 +43,13 @@
       "when": 1796597849109,
       "tag": "0005_editable_lockout_pricing",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796598263567,
+      "tag": "0006_quote_details_and_calendar",
+      "breakpoints": true
     }
   ]
 }

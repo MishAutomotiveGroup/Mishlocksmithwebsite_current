@@ -9,6 +9,11 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 const pricing = {};
+const quoteDetails = {};
+const quoteDetailsSource = readFileSync(new URL("../lib/quote-details.ts", import.meta.url), "utf8");
+vm.runInNewContext(ts.transpileModule(quoteDetailsSource, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText, { exports: quoteDetails });
 const pricingSource = readFileSync(new URL("../lib/spare-key-pricing.ts", import.meta.url), "utf8");
 vm.runInNewContext(ts.transpileModule(pricingSource, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -52,13 +57,14 @@ function loadQuoteRoute(sparePrice, covered = true) {
       },
     },
     "@/lib/spare-key-pricing": pricing,
+    "@/lib/quote-details": quoteDetails,
     "@/lib/vehicle-catalogue": { findVehicleCatalogueOption: (id) => id === "fiesta" ? vehicle : null },
   };
   const exports = {};
   vm.runInNewContext(compiled, { exports, require: (path) => dependencies[path], Response });
-  const quote = (hasWorkingKey, placeId = location.placeId) => exports.POST(new Request("https://example.com/api/spare-key-quote", {
+  const quote = (hasWorkingKey, placeId = location.placeId, vehicleDetails = {}) => exports.POST(new Request("https://example.com/api/spare-key-quote", {
     method: "POST",
-    body: JSON.stringify({ recordId: "fiesta", hasWorkingKey, placeId, sessionToken }),
+    body: JSON.stringify({ recordId: "fiesta", hasWorkingKey, placeId, sessionToken, ...vehicleDetails }),
   }));
   return { quote, quotes, coverageChecks };
 }
@@ -85,6 +91,19 @@ test("requires a location before recording a quote", async () => {
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { error: specificLocationRequired });
   assert.equal(quotes.length, 0);
+});
+
+test("retains the supplied registration, exact year and location for the quote log", async () => {
+  const { quote, quotes } = loadQuoteRoute(12345);
+  const response = await quote(true, location.placeId, { registration: "ab20cde", vehicleYear: 2020 });
+  assert.equal(response.status, 201);
+  assert.deepEqual(JSON.parse(JSON.stringify(quotes[0].details)), {
+    registration: "AB20CDE",
+    exactYear: 2020,
+    address: location.address,
+    postcode: location.postcode,
+    pricePence: 12345,
+  });
 });
 
 test("does not record a quote outside the travel-time coverage area", async () => {

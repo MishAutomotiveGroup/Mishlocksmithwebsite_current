@@ -244,6 +244,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
           recordId: mode === "manual" ? selectedRecord?.id : undefined,
           placeId: location.placeId,
           keySituation,
+          registration: mode === "registration" ? vehicle?.registration : undefined,
         }),
       });
       const body = await response.json() as Quote | { error: string };

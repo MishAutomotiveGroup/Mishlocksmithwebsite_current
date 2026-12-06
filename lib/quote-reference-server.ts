@@ -3,6 +3,7 @@ import "server-only";
 import { getDb } from "@/db";
 import { bookings, quoteSearches } from "@/db/schema";
 import { sql } from "drizzle-orm";
+import type { QuoteDetails } from "@/lib/quote-details";
 
 export async function createQuoteReference(quote: Omit<typeof quoteSearches.$inferInsert, "id" | "createdAt" | "referenceNumber">) {
   return getDb().transaction(async (tx) => {
@@ -31,14 +32,16 @@ export async function createQuoteReference(quote: Omit<typeof quoteSearches.$inf
 
 export function createLockoutReference(
   vehicle: { make: string; model: string; year: number; generation: string },
-  details?: { hasWorkingKey: boolean; resultStatus: "matched" | "manual_check" },
+  details?: QuoteDetails & { hasWorkingKey: boolean; resultStatus: "matched" | "manual_check" },
 ) {
+  const { hasWorkingKey = false, resultStatus = "matched", ...answers } = details ?? {};
   return createQuoteReference({
     ...vehicle,
     generation: vehicle.generation || null,
     serviceType: "vehicle_lockout",
-    hasWorkingKey: details?.hasWorkingKey ?? false,
-    resultStatus: details?.resultStatus ?? "matched",
+    hasWorkingKey,
+    resultStatus,
+    details: details ? answers : null,
     sourcePage: "vehicle-lockout",
   });
 }

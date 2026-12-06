@@ -1,46 +1,192 @@
-"use client";
+﻿"use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import AdminHeader from "@/components/key-database/AdminHeader";
-import KeyProfileSummaryCard from "@/components/key-database/KeyProfileSummaryCard";
-import AdminBookingForm from "@/components/booking/AdminBookingForm";
-import type { KeyProfileOptionView } from "@/lib/key-records";
+import { ukDateString } from "@/lib/booking-time";
+import { carKeyHelperUrl } from "@/lib/car-key-helper";
+import { formatLockoutPrice, LOCKOUT_SERVICE_LABELS } from "@/lib/lockout-pricing";
+import { quoteServiceLabel, quoteVehicleYear, type QuoteDetails } from "@/lib/quote-details";
 
-type RecordMatch = { id: string; generation: string; yearFrom: number; yearTo: number | null; profileName: string; oemKeyPhotoUrl: string | null; quoteOptions: KeyProfileOptionView[] };
-type Detail = { quote: { reference: string; createdAt: string; make: string; model: string; year: number; hasWorkingKey: boolean }; records: RecordMatch[] };
+type Quote = {
+  reference: string;
+  createdAt: string;
+  make: string;
+  model: string;
+  year: number;
+  yearTo: number | null;
+  generation: string | null;
+  serviceType: string;
+  hasWorkingKey: boolean;
+  details: QuoteDetails | null;
+};
+type Appointment = { id: string; startsAt: string; status: string };
+type Detail = { quote: Quote; appointment: Appointment | null };
 
-function slug(value: string) { return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+const ukDateTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/London", dateStyle: "medium", timeStyle: "short",
+});
+const buttonClass = "inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-2.5 text-sm font-bold";
 
 export default function QuoteReview({ adminName, quoteId }: { adminName: string; quoteId: string }) {
   const [detail, setDetail] = useState<Detail | null>(null);
-  const [error, setError] = useState("");
-  const [vehicleConfirmed, setVehicleConfirmed] = useState(false);
-  const [correcting, setCorrecting] = useState(false);
-  const [keyConfirmed, setKeyConfirmed] = useState(false);
-  const load = useCallback(async () => { const response = await fetch(`/api/admin/quote-searches/${encodeURIComponent(quoteId)}`, { cache: "no-store" }); if (response.status === 401) { window.location.assign("/admin-login"); return; } const body = await response.json() as Detail & { error?: string }; if (!response.ok) throw new Error(body.error ?? "Unable to load quote."); setDetail(body); }, [quoteId]);
-  useEffect(() => { const timer = window.setTimeout(() => void load().catch((reason) => setError(reason instanceof Error ? reason.message : "Unable to load quote.")), 0); return () => window.clearTimeout(timer); }, [load]);
-  async function update(payload: object) { setError(""); const response = await fetch(`/api/admin/quote-searches/${encodeURIComponent(quoteId)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }); const body = await response.json() as Detail & { error?: string }; if (!response.ok) { setError(body.error ?? "Unable to update quote."); return false; } setDetail(body); return true; }
+  const [loadError, setLoadError] = useState("");
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [bookingError, setBookingError] = useState("");
+  const endpoint = `/api/admin/quote-searches/${encodeURIComponent(quoteId)}`;
 
-  return <main className="admin-shell"><AdminHeader adminName={adminName} sectionTitle="Quote review" /><section className="mx-auto max-w-4xl px-4 py-7 sm:px-6">
-    <Link href="/quote-log" className="inline-flex min-h-11 items-center text-sm font-bold text-slate-600 hover:text-[#1677FF]">Back to quote log</Link>
-    {error ? <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">{error}</p> : null}
-    {!detail ? <div className="flex min-h-64 items-center justify-center"><Loader2 className="animate-spin text-[#1677FF]" /></div> : <div className="mt-3 space-y-5">
-      <header><p className="text-sm font-bold text-[#1677FF]">{detail.quote.reference}</p><h1 className="mt-1 text-3xl font-extrabold">Review quote</h1><p className="mt-1 text-sm text-slate-500">{new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(detail.quote.createdAt))}</p></header>
-      <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6"><p className="text-sm font-bold uppercase tracking-wide text-slate-500">1. Confirm vehicle</p><h2 className="mt-2 text-xl font-extrabold">Is this make, model and year correct?</h2><p className="mt-3 text-lg font-bold">{detail.quote.make} {detail.quote.model} · {detail.quote.year}</p>
-        {!vehicleConfirmed && !correcting ? <div className="mt-5 grid gap-3 sm:grid-cols-2"><button onClick={() => setVehicleConfirmed(true)} className="min-h-12 rounded-xl bg-emerald-600 px-5 py-3 font-extrabold text-white hover:bg-emerald-700">Yes</button><button onClick={() => setCorrecting(true)} className="min-h-12 rounded-xl bg-red-600 px-5 py-3 font-extrabold text-white hover:bg-red-700">Make correction</button></div> : null}
-        {correcting ? <form className="mt-5 grid gap-3 sm:grid-cols-3" onSubmit={async (event) => { event.preventDefault(); const form = new FormData(event.currentTarget); if (await update({ make: form.get("make"), model: form.get("model"), year: Number(form.get("year")) })) { setCorrecting(false); setVehicleConfirmed(true); } }}><label className="text-xs font-bold text-slate-700">Make<span aria-hidden="true" className="text-red-600"> *</span><input required name="make" defaultValue={detail.quote.make} className="mt-1 h-12 w-full rounded-xl border px-3 font-normal" /></label><label className="text-xs font-bold text-slate-700">Model<span aria-hidden="true" className="text-red-600"> *</span><input required name="model" defaultValue={detail.quote.model} className="mt-1 h-12 w-full rounded-xl border px-3 font-normal" /></label><label className="text-xs font-bold text-slate-700">Year<span aria-hidden="true" className="text-red-600"> *</span><input required name="year" type="number" defaultValue={detail.quote.year} className="mt-1 h-12 w-full rounded-xl border px-3 font-normal" /></label><button className="min-h-12 rounded-xl bg-red-600 px-5 font-extrabold text-white sm:col-span-3">Save correction</button></form> : null}
-        {vehicleConfirmed ? <p className="mt-4 font-bold text-emerald-700">Vehicle confirmed</p> : null}
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadQuote() {
+      try {
+        const response = await fetch(endpoint, { cache: "no-store", signal: controller.signal });
+        if (response.status === 401) { window.location.assign("/admin-login"); return; }
+        const body = await response.json() as Detail & { error?: string };
+        if (!response.ok) throw new Error(body.error ?? "Unable to load quote.");
+        setDetail(body);
+      } catch (error) {
+        if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : "Unable to load quote.");
+      }
+    }
+    void loadQuote();
+    return () => controller.abort();
+  }, [endpoint]);
+
+  async function bookAppointment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    const form = new FormData(event.currentTarget);
+    setSaving(true);
+    setBookingError("");
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ day: form.get("day"), time: form.get("time") }),
+      });
+      if (response.status === 401) { window.location.assign("/admin-login"); return; }
+      const body = await response.json() as { appointment?: Appointment; error?: string };
+      if (!response.ok || !body.appointment) throw new Error(body.error ?? "Unable to save the appointment.");
+      const appointment = body.appointment;
+      setDetail((current) => current && { ...current, appointment });
+      setBookingOpen(false);
+    } catch (error) {
+      setBookingError(error instanceof Error ? error.message : "Unable to save the appointment.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <main className="admin-shell">
+      <AdminHeader adminName={adminName} sectionTitle="Quote log" />
+      <div className="mx-auto max-w-4xl px-4 py-7 sm:px-6">
+        <Link href="/quote-log" className="inline-flex min-h-11 items-center text-sm font-bold text-slate-600 hover:text-[#1677FF]">
+          Back to quote log
+        </Link>
+        {loadError ? <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700">{loadError}</p> : null}
+        {!detail && !loadError ? (
+          <div role="status" className="flex min-h-48 items-center justify-center gap-2 text-sm text-slate-600">
+            <Loader2 className="size-5 animate-spin text-[#1677FF]" aria-hidden="true" /> Loading quote…
+          </div>
+        ) : null}
+        {detail ? (
+          <div className="mt-3 space-y-5">
+            <QuoteSummary quote={detail.quote} />
+            <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
+              <h2 className="text-lg font-extrabold">Booking calendar</h2>
+              {detail.appointment ? (
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <p role="status" className="text-sm font-semibold text-emerald-800">
+                    {detail.appointment.status === "completed" ? "Completed" : "Booked"} for {ukDateTime.format(new Date(detail.appointment.startsAt))}
+                  </p>
+                  <Link href={`/bookings#appointment-${detail.appointment.id}`} className={`${buttonClass} border border-slate-300 bg-white hover:bg-slate-50`}>
+                    View in booking calendar
+                  </Link>
+                </div>
+              ) : bookingOpen ? (
+                <form onSubmit={bookAppointment} className="mt-4 space-y-4">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="text-sm font-bold">
+                      Date
+                      <input required autoFocus name="day" type="date" min={ukDateString(new Date())} className="mt-1 block h-11 w-full rounded-xl border px-3 font-normal" />
+                    </label>
+                    <label className="text-sm font-bold">
+                      Time (UK)
+                      <input required name="time" type="time" className="mt-1 block h-11 w-full rounded-xl border px-3 font-normal" />
+                    </label>
+                  </div>
+                  {bookingError ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{bookingError}</p> : null}
+                  <button disabled={saving} className={`${buttonClass} bg-[#1677FF] text-white hover:bg-blue-700 disabled:opacity-60`}>
+                    {saving ? "Saving…" : "Save appointment"}
+                  </button>
+                </form>
+              ) : (
+                <button type="button" onClick={() => setBookingOpen(true)} className={`${buttonClass} mt-4 bg-[#1677FF] text-white hover:bg-blue-700`}>
+                  Book into calendar
+                </button>
+              )}
+            </section>
+          </div>
+        ) : null}
+      </div>
+    </main>
+  );
+}
+
+function QuoteSummary({ quote }: { quote: Quote }) {
+  const { details } = quote;
+  const lockout = quote.serviceType === "vehicle_lockout";
+  const keySituation = lockout ? details?.keySituation ?? (quote.hasWorkingKey ? "locked_inside" : "lost") : null;
+  const keyPresent = keySituation === "locked_inside" || (!lockout && quote.hasWorkingKey)
+    ? "Yes" : keySituation === "lost" ? "No" : "Not recorded";
+  const workingKey = keySituation === "locked_inside" ? "Not recorded" : !lockout && quote.hasWorkingKey ? "Yes" : "No";
+  const prices = details?.prices ?? [];
+  return (
+    <>
+      <header>
+        <p className="text-sm font-bold text-[#1677FF]">{quote.reference}</p>
+        <h1 className="mt-1 text-3xl font-extrabold">{quoteServiceLabel(quote.serviceType)}</h1>
+        <p className="mt-1 text-sm text-slate-500">{ukDateTime.format(new Date(quote.createdAt))}</p>
+      </header>
+      <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6">
+        <h2 className="text-lg font-extrabold">Customer quote details</h2>
+        <dl className="mt-4 grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-3">
+          <Field label="Make" value={quote.make} />
+          <Field label="Model" value={quote.model} />
+          <Field label="Year" value={quoteVehicleYear(quote)} />
+          {quote.generation ? <Field label="Generation" value={quote.generation} /> : null}
+          <Field label="Key present" value={keyPresent} />
+          <Field label="Working key" value={workingKey} />
+          {keySituation ? <Field label="Key situation" value={keySituation === "locked_inside" ? "Locked inside" : "Lost"} /> : null}
+          {details?.registration ? <Field label="Registration" value={details.registration} /> : null}
+          {details?.address ? <Field label="Vehicle location" value={details.address} /> : null}
+          {details?.postcode && details.postcode !== details.address ? <Field label="Postcode" value={details.postcode} /> : null}
+          {details?.pricePence !== undefined ? <Field label="Quoted price" value={details.pricePence === null ? "To be confirmed" : formatLockoutPrice(details.pricePence)} /> : null}
+          {prices.map(({ service, pricePence }) => (
+            <Field key={service} label={LOCKOUT_SERVICE_LABELS[service]} value={pricePence === null ? "To be confirmed" : formatLockoutPrice(pricePence)} />
+          ))}
+        </dl>
+        <a
+          href={carKeyHelperUrl({ make: quote.make, model: quote.model, yearFrom: quote.year }, details?.exactYear)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${buttonClass} mt-5 bg-[#171C22] text-white hover:bg-black`}
+        >
+          Open in Car Key Helper
+        </a>
       </section>
-      {vehicleConfirmed ? <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6"><p className="text-sm font-bold uppercase tracking-wide text-slate-500">2. Confirm working key</p><h2 className="mt-2 text-xl font-extrabold">{detail.quote.hasWorkingKey ? <>Confirm there is a key present</> : <>Confirm there is <strong>NO</strong> key present</>}</h2>
-        {!keyConfirmed ? <div className="mt-5 grid gap-3 sm:grid-cols-2"><button onClick={() => setKeyConfirmed(true)} className="min-h-12 rounded-xl bg-emerald-600 px-5 py-3 font-extrabold text-white hover:bg-emerald-700">Correct</button><button onClick={async () => { if (await update({ hasWorkingKey: !detail.quote.hasWorkingKey })) setKeyConfirmed(true); }} className="min-h-12 rounded-xl border-2 border-[#171C22] bg-white px-5 py-3 font-extrabold text-[#171C22] hover:bg-slate-50">{detail.quote.hasWorkingKey ? "No key present" : "Key is present"}</button></div> : <p className="mt-4 font-bold text-emerald-700">Working-key status confirmed</p>}
-      </section> : null}
-      {vehicleConfirmed && keyConfirmed ? <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6"><p className="text-sm font-bold uppercase tracking-wide text-slate-500">3. Possible keys</p><h2 className="mt-2 text-xl font-extrabold">Database matches</h2>
-        {detail.records.length ? <div className="mt-5 space-y-4">{detail.records.map((record) => <KeyProfileSummaryCard key={record.id} recordId={record.id} profileName={record.profileName} vehicleLabel={`${detail.quote.make} ${detail.quote.model} · ${record.generation || `${record.yearFrom}–${record.yearTo ?? "present"}`}`} oemKeyPhotoUrl={record.oemKeyPhotoUrl} options={record.quoteOptions} />)}</div> : <p className="mt-5 rounded-xl bg-amber-50 p-4 text-sm font-semibold text-amber-900">No matching key records are currently in the database.</p>}
-        <a href={`https://www.carkeyhelper.com/keys/${slug(detail.quote.make)}/${slug(detail.quote.model)}/${detail.quote.year}?market=eu`} target="_blank" rel="noopener noreferrer" className="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-[#171C22] px-5 py-3 font-extrabold text-white hover:bg-black">Open {detail.quote.make} {detail.quote.model} on Car Key Helper</a>
-      </section> : null}
-      {vehicleConfirmed && keyConfirmed && detail.records.length ? <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-6"><p className="text-sm font-bold uppercase tracking-wide text-slate-500">4. Appointment</p><h2 className="mt-2 text-xl font-extrabold">Book from this quote</h2><p className="mt-2 mb-4 text-sm text-slate-600">Choose from the same route-aware 15-minute times offered to customers, or use a clearly explained manual override.</p><AdminBookingForm initialOpen initialRecordId={detail.records[0].id} initialServiceType={detail.quote.hasWorkingKey ? "add_key" : "akl"} records={detail.records.map((record) => ({ id: record.id, label: `${detail.quote.make} ${detail.quote.model} · ${record.generation || `${record.yearFrom}–${record.yearTo ?? "present"}`}` }))}/></section> : null}
-    </div>}
-  </section></main>;
+    </>
+  );
+}
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-sm text-slate-600">{label}</dt>
+      <dd className="mt-1 break-words font-semibold text-slate-900">{value}</dd>
+    </div>
+  );
 }

@@ -3,6 +3,7 @@ import { OUTSIDE_LOCKOUT_AREA } from "@/lib/lockout-coverage";
 import { checkLockoutCoverage, checkLockoutPostcodeCoverage, LockoutCoverageError } from "@/lib/lockout-coverage-server";
 import { lockoutPricePence, lockoutQuotePrices, type LockoutPricing } from "@/lib/lockout-pricing";
 import { createLockoutReference } from "@/lib/quote-reference-server";
+import { quoteRegistration } from "@/lib/quote-details";
 import { getSpareKeyGuidePrice } from "@/lib/spare-key-guide-server";
 
 export async function POST(request: Request) {
@@ -13,7 +14,7 @@ export async function POST(request: Request) {
 
   const input = await request.json().catch(() => null) as {
     make?: unknown; model?: unknown; year?: unknown; generation?: unknown; recordId?: unknown;
-    placeId?: unknown; postcode?: unknown; keySituation?: unknown;
+    placeId?: unknown; postcode?: unknown; keySituation?: unknown; registration?: unknown;
   } | null;
   const make = typeof input?.make === "string" ? input.make.trim() : "";
   const model = typeof input?.model === "string" ? input.model.trim() : "";
@@ -29,13 +30,15 @@ export async function POST(request: Request) {
   }
 
   try {
-    let location: { address: string; driveSeconds: number; pricing: LockoutPricing } | null;
+    let location: { address: string; postcode: string; driveSeconds: number; pricing: LockoutPricing } | null;
     if (input?.placeId) {
       const coverage = await checkLockoutCoverage(input.placeId);
-      location = coverage.covered ? { address: coverage.location.address, driveSeconds: coverage.driveSeconds, pricing: coverage.pricing } : null;
+      location = coverage.covered
+        ? { address: coverage.location.address, postcode: coverage.location.postcode, driveSeconds: coverage.driveSeconds, pricing: coverage.pricing }
+        : null;
     } else {
       const coverage = await checkLockoutPostcodeCoverage(input?.postcode);
-      location = coverage && { address: coverage.postcode, driveSeconds: coverage.driveSeconds, pricing: coverage.pricing };
+      location = coverage && { address: coverage.postcode, ...coverage };
     }
     if (!location) return Response.json({ error: OUTSIDE_LOCKOUT_AREA }, { status: 422 });
 
@@ -49,6 +52,11 @@ export async function POST(request: Request) {
     const reference = await createLockoutReference({ make, model, year, generation }, {
       hasWorkingKey: keySituation === "locked_inside",
       resultStatus: prices[0].pricePence === null ? "manual_check" : "matched",
+      keySituation,
+      registration: quoteRegistration(input?.registration),
+      address: location.address,
+      postcode: location.postcode,
+      prices,
     });
     return Response.json(
       { pricePence: prices[0].pricePence, prices, reference: `#${reference}`, location: location.address },
