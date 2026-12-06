@@ -1,16 +1,17 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { QuotePageLink } from "@/components/sections/InstantQuoteLink";
-import { Link } from "wouter";
-import { ArrowRight, Phone, CheckCircle, ChevronRight, MessageCircle } from "lucide-react";
+import { Phone, CheckCircle } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import ServiceCoverageSection from "@/components/sections/ServiceCoverageSection";
 import { CallLink } from "@/components/contact/CallAvailability";
-import OpenIndicator from "@/components/sections/OpenIndicator";
-import PhotoCollage from "@/components/sections/PhotoCollage";
 import { siteContent } from "@/content/siteContent";
-import { trackCallClick, trackWhatsAppClick } from "@/lib/analytics";
+import { trackCallClick } from "@/lib/analytics";
 import VehicleLockoutQuote, { type VehicleLockoutQuoteHandle } from "@/components/booking/VehicleLockoutQuote";
 import LockoutCoverageCheck from "@/components/booking/LockoutCoverageCheck";
+import LocksmithHero from "@/components/sections/LocksmithHero";
+import {
+  LocksmithActionCard, LocksmithBenefits, LocksmithFaqs, LocksmithPhotos, LocksmithServicePrompt, LocksmithSteps,
+} from "@/components/sections/LocksmithPageSections";
 
 const hasPhone = siteContent.business.phone !== "PHONE_NUMBER_PLACEHOLDER";
 const phoneHref = hasPhone
@@ -43,24 +44,6 @@ const pageFaqs = [
   },
 ];
 
-function FaqItem({ q, a }: { q: string; a: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="border-b border-[#171C22]/15">
-      <button
-        onClick={() => setOpen(!open)}
-        className="w-full text-left py-4 flex items-center justify-between gap-4 font-medium text-[#171C22] hover:text-[#171C22]/70 transition-colors min-h-[56px]"
-        aria-expanded={open}
-        data-testid={`faq-toggle-${q.substring(0, 20).replace(/\s/g, "-").toLowerCase()}`}
-      >
-        <span>{q}</span>
-        <ChevronRight size={18} className={`shrink-0 text-[#171C22]/40 transition-transform ${open ? "rotate-90" : ""}`} />
-      </button>
-      {open && <p className="pb-4 text-sm text-[#171C22]/70 leading-relaxed">{a}</p>}
-    </div>
-  );
-}
-
 export default function VehicleLockoutPage() {
   const quoteRef = useRef<VehicleLockoutQuoteHandle>(null);
 
@@ -76,268 +59,86 @@ export default function VehicleLockoutPage() {
           "Locked out of your car in Surrey? Mobile vehicle entry across Guildford and surrounding areas. Call for a clear quote before dispatch.",
       }}
     >
+      <LocksmithHero
+        title="Locked Out of Your Car?"
+        alternateService={{
+          href: "/spare-car-key",
+          question: "Looking for a spare car key instead?",
+          label: "Click here to visit our spare car key page",
+        }}
+        highlight={<>We can unlock your vehicle <br />with no damage.</>}
+        description="Fast, professional vehicle entry across Surrey."
+        benefits={[
+          <>Immediate non-destructive<br />vehicle entry</>,
+          "Clear ETA before we travel",
+          "Local mobile auto locksmith",
+        ]}
+        quote={<VehicleLockoutQuote ref={quoteRef} />}
+        phoneHref={phoneHref}
+        whatsappHref={urgentWhatsAppHref}
+        analyticsSource="lockout-hero"
+      />
 
-      {/* ── HERO ──────────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-[#171C22] text-white lg:grid lg:grid-cols-[minmax(0,60%)_minmax(0,40%)]" data-testid="section-hero">
+      <LocksmithPhotos label="Vehicle entry photos" />
 
-        <div className="relative lg:min-h-[calc(100svh-var(--site-header-height))] lg:self-start">
-          <div
-            className="pointer-events-none absolute inset-y-0 right-0 w-[64%] min-[360px]:w-[70%] md:w-[60%] md:max-w-[900px]"
-            aria-hidden="true"
-            style={{
-              WebkitMaskImage: 'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.6) 25%, black 55%)',
-              maskImage: 'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.6) 25%, black 55%)',
-              background: 'black',
-            }}
-          >
-            <img src="/images/technician-hero.png" alt="" className="w-full h-full object-cover object-[center_18%] md:object-[center_34%]" loading="eager" fetchPriority="high" decoding="sync" />
-          </div>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-32 bg-linear-to-b from-transparent to-[#171C22] lg:block"
-          />
-          <div className="block md:hidden absolute inset-0 pointer-events-none" aria-hidden="true" style={{ background: 'linear-gradient(to right, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.35) 45%, transparent 70%)' }} />
-          <div className="absolute inset-0 hidden pointer-events-none md:block lg:hidden" aria-hidden="true" style={{ background: "linear-gradient(to right, #171C22 30%, rgba(23,28,34,0.8) 50%, rgba(23,28,34,0.5) 62%, transparent 80%)" }} />
+      <LocksmithServicePrompt
+        testId="section-spare-key-prompt"
+        title="Looking for a spare key instead?"
+        description="If you already have a working key and need a spare, visit our Spare Car Key page to find out more."
+        href="/spare-car-key"
+        label="Visit our Spare Car Key page"
+      />
 
-          <div className="relative z-10 mx-auto max-w-[1150px] px-4 md:px-6 lg:mx-0 lg:pl-6 lg:pr-0">
-            <div className="flex min-h-[400px] flex-col pt-7 md:max-w-[55%] md:pt-10 lg:max-w-[51%] lg:pb-6">
-              <h1 className="mb-1 text-4xl font-bold leading-tight text-white sm:text-5xl lg:text-4xl xl:text-5xl">
-                Locked Out of Your Car?
-              </h1>
+      <LocksmithSteps
+        title="What Happens When You Call"
+        steps={[
+          { title: "Tell us your vehicle and location or quote reference number" },
+          { title: "We confirm availability and ETA" },
+          { title: "Vehicle Entry", desc: "We arrive on site and get you back in as quickly as possible." },
+        ]}
+        note="We may need to confirm you are entitled to access the vehicle before entry."
+      />
 
-              <Link
-                href="/spare-car-key"
-                className="group mb-2 w-fit max-w-[54%] rounded-sm py-1 text-xs leading-snug text-[#b6bec8] text-shadow-sm text-shadow-black transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 sm:text-sm md:max-w-full"
-              >
-                <span className="block text-pretty font-medium">Looking for a spare car key instead?</span>{" "}
-                <span className="block text-pretty underline-offset-2 group-hover:underline group-focus-visible:underline">
-                  Click here to visit our spare car key{" "}
-                  <span className="whitespace-nowrap">
-                    page <ArrowRight aria-hidden="true" className="inline size-[0.85em] align-[-0.08em]" />
-                  </span>
-                </span>
-              </Link>
-
-              <p className="mb-1 w-fit text-xs leading-snug font-semibold text-[#1677FF] min-[400px]:text-sm">
-                We can unlock your vehicle{" "}<br />
-                with no damage.
-              </p>
-
-              <div className="max-w-[54%] md:max-w-none">
-                <p className="text-white/60 text-xs md:text-sm leading-relaxed mb-3">
-                  Fast, professional vehicle entry across Surrey.
-                </p>
-
-                {/* Reassurance ticks */}
-                <div className="flex flex-col gap-[6.5px] mb-4">
-                  {([
-                    ["Immediate non-destructive\nvehicle entry", <>Immediate non-destructive<br />vehicle entry</>],
-                    ["Clear ETA before we travel", "Clear ETA before we travel"],
-                    ["Local mobile auto locksmith", "Local mobile auto locksmith"],
-                  ] as [string, React.ReactNode][]).map(([key, label]) => (
-                    <span key={key} className="inline-flex items-start gap-1.5 text-[11px] text-white/80">
-                      <CheckCircle size={10} className="text-[#1677FF] shrink-0 mt-[1px]" />
-                      {label}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Availability */}
-              <div className="mt-auto">
-                <OpenIndicator />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="relative z-10 mx-auto max-w-[1150px] px-4 md:px-6 lg:mx-0 lg:max-w-none lg:bg-[#F4F6F8]">
-          <div className="pb-4 md:max-w-[55%] lg:mx-auto lg:max-w-lg">
-            <div className="relative isolate mb-4 py-5 sm:py-7 lg:pb-0 lg:pt-8">
-              <div aria-hidden="true" className="absolute inset-y-0 -inset-x-[100vw] -z-10 bg-[#F4F6F8] lg:hidden" />
-              <VehicleLockoutQuote ref={quoteRef} />
-            </div>
-
-            {/* Primary CTA */}
-            <CallLink
-              href={phoneHref}
-              onClick={() => trackCallClick("lockout-hero")}
-              className="flex flex-col items-center justify-center w-full px-6 py-4 bg-[#1677FF] text-[#171C22] font-bold text-lg rounded-lg hover:bg-[#0D63DA] transition-colors min-h-[64px] mb-3"
-              data-testid="button-call-hero"
-            >
-              <span className="flex items-center gap-2.5">
-                <Phone size={22} />
-                Call Now
-              </span>
-              {hasPhone && (
-                <span className="text-[#171C22]/60 font-normal text-sm mt-0.5">{siteContent.business.phone}</span>
-              )}
-            </CallLink>
-
-            {/* Secondary CTA */}
-            {siteContent.business.whatsappEnabled && (
-              <a
-                href={urgentWhatsAppHref}
-                onClick={() => trackWhatsAppClick("lockout-hero")}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mb-6 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-lg border border-white/25 px-5 py-3.5 text-center text-sm font-semibold text-white transition-colors hover:border-white/55 lg:mx-auto lg:w-fit lg:border-[#171C22]/25 lg:bg-white lg:text-[#171C22] lg:hover:border-[#171C22]/55"
-                data-testid="button-whatsapp-hero"
-              >
-                <MessageCircle size={18} />
-                Message us on WhatsApp
-              </a>
-            )}
-
-          </div>
-
-        </div>
-      </section>
-
-      <section
-        aria-label="Vehicle entry photos"
-        className="bg-[#171C22] px-4 pb-8 pt-16 lg:pb-10 lg:pt-24"
-        data-testid="section-photo-collage"
-      >
-        <div className="mx-auto lg:w-[70%]">
-          <PhotoCollage />
-        </div>
-      </section>
-
-      {/* ── NEED HELP NOW? ────────────────────────────────────────────────── */}
-      <section className="py-12 px-4 bg-[#F4F6F8]" data-testid="section-spare-key-prompt">
-        <div className="max-w-2xl mx-auto">
-          <div className="bg-[#171C22] rounded-xl p-7 sm:p-9 text-center">
-            <h2 className="text-2xl font-bold text-white mb-3">Looking for a spare key instead?</h2>
-            <p className="text-white/65 text-sm leading-relaxed mb-7 max-w-md mx-auto">
-              If you already have a working key and need a spare, visit our Spare Car Key page to find out more.
-            </p>
-            <Link
-              href="/spare-car-key"
-              className="inline-flex items-center justify-center gap-2 px-7 py-4 bg-[#1677FF] text-[#171C22] font-bold text-base rounded hover:bg-[#0D63DA] transition-colors min-h-[52px]"
-            >
-              Visit our Spare Car Key page <ChevronRight size={16} />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ── WHAT HAPPENS WHEN YOU CALL ────────────────────────────────────── */}
-      <section className="py-12 px-4 bg-[#F4F6F8]" data-testid="section-how-it-works">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-bold text-[#171C22] mb-8">
-            What Happens When You Call
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-6">
-            {[
-              {
-                n: "1",
-                title: "Tell us your vehicle and location or quote reference number",
-              },
-              {
-                n: "2",
-                title: "We confirm availability and ETA",
-              },
-              {
-                n: "3",
-                title: "Vehicle Entry",
-                desc: "We arrive on site and get you back in as quickly as possible.",
-              },
-            ].map(step => (
-              <div key={step.n} className="flex flex-col" data-testid={`step-${step.n}`}>
-                <div className="w-10 h-10 rounded-full bg-[#171C22] text-white flex items-center justify-center font-bold text-base mb-3 shrink-0">
-                  {step.n}
-                </div>
-                <h3 className="font-bold text-[#171C22] mb-1.5">{step.title}</h3>
-                {step.desc && <p className="text-sm text-[#171C22]/65 leading-relaxed">{step.desc}</p>}
-              </div>
-            ))}
-          </div>
-          <p className="text-xs text-[#171C22]/50 border-l-2 border-[#1677FF] pl-3 max-w-2xl">
-            We may need to confirm you are entitled to access the vehicle before entry.
-          </p>
-        </div>
-      </section>
-
-      {/* ── COVERAGE ──────────────────────────────────────────────────────── */}
       <ServiceCoverageSection
         title="Mobile Vehicle Entry Across Surrey"
-        description="Based in Guildford, we provide mobile vehicle lockout help across Surrey and nearby areas. We?ll confirm availability and ETA before we set off."
+        description="Based in Guildford, we provide mobile vehicle lockout help across Surrey and nearby areas. We’ll confirm availability and ETA before we set off."
       >
         <LockoutCoverageCheck phoneHref={phoneHref} onGetQuote={(location) => quoteRef.current?.prefillLocation(location)} />
       </ServiceCoverageSection>
 
-      {/* ── WHY CHOOSE US ─────────────────────────────────────────────────── */}
-      <section className="py-12 px-4 bg-[#F4F6F8]" data-testid="section-why-choose-us">
-        <div className="max-w-3xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-bold text-[#171C22] mb-6">
-            Why Choose Mish Auto Locksmiths?
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {[
-              "Clear pricing before dispatch",
-              "Mobile across Surrey",
-              "Non-destructive entry methods",
-              "No Call-Out Fee",
-            ].map(pt => (
-              <div key={pt} className="flex items-center gap-3">
-                <CheckCircle size={17} className="text-[#1677FF] shrink-0" />
-                <p className="text-sm font-medium text-[#171C22]">{pt}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <LocksmithBenefits benefits={[
+        "Clear pricing before dispatch",
+        "Mobile across Surrey",
+        "Non-destructive entry methods",
+        "No Call-Out Fee",
+      ]} />
 
-      {/* ── FAQ ───────────────────────────────────────────────────────────── */}
-      <section className="py-12 px-4 bg-white" data-testid="section-faq-preview">
-        <div className="max-w-3xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-bold text-[#171C22] mb-6">Common Questions</h2>
-          <div className="divide-y divide-[#171C22]/15">
-            {pageFaqs.map(faq => <FaqItem key={faq.q} q={faq.q} a={faq.a} />)}
-          </div>
-          <div className="mt-6">
-            <Link
-              href="/faqs"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#171C22] border border-[#171C22]/20 rounded px-5 py-2.5 hover:border-[#171C22]/50 transition-colors min-h-[44px]"
-              data-testid="link-all-faqs"
-            >
-              See All FAQs <ChevronRight size={15} />
-            </Link>
-          </div>
-        </div>
-      </section>
+      <LocksmithFaqs questions={pageFaqs} />
 
-      {/* ── FINAL CTA ─────────────────────────────────────────────────────── */}
-      <section className="py-12 px-4 bg-[#F4F6F8]" data-testid="section-cta-vehicle-lockout-final">
-        <div className="max-w-2xl mx-auto">
-          <div className="bg-[#171C22] rounded-xl p-7 sm:p-9 text-center">
-            <h2 className="text-2xl font-bold text-white mb-3">Locked Out Now?</h2>
-            <p className="text-white/65 text-sm leading-relaxed mb-7 max-w-md mx-auto">
-              Call Mish Auto Locksmiths for an immediate quote and a clear ETA. Mobile vehicle entry across Surrey.
-            </p>
-            <CallLink
-              href={phoneHref}
-              onClick={() => trackCallClick("lockout-final")}
-              className="inline-flex items-center justify-center gap-3 px-7 py-4 bg-[#1677FF] text-[#171C22] font-bold text-lg rounded hover:bg-[#0D63DA] transition-colors min-h-[56px] mb-6"
-              data-testid="button-call-final"
-            >
-              <Phone size={20} />
-              {hasPhone ? `Call Now — ${siteContent.business.phone}` : "Call Now"}
-            </CallLink>
-            <QuotePageLink className="mb-6 inline-flex min-h-14 items-center justify-center gap-3 rounded bg-[#1677FF] px-7 py-4 text-lg font-bold text-[#171C22] hover:bg-[#0D63DA]" data-testid="button-instant-quote-lockout-final">Get instant quote</QuotePageLink>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6">
-              {["Estimated arrival time", "Clear quote before dispatch", "Immediate dispatch if available"].map(pt => (
-                <span key={pt} className="inline-flex items-center gap-1.5 text-xs text-white/55">
-                  <CheckCircle size={13} className="text-[#1677FF] shrink-0" />
-                  {pt}
-                </span>
-              ))}
-            </div>
-          </div>
+      <LocksmithActionCard
+        testId="section-cta-vehicle-lockout-final"
+        title="Locked Out Now?"
+        description="Call Mish Auto Locksmiths for an immediate quote and a clear ETA. Mobile vehicle entry across Surrey."
+      >
+        <CallLink
+          href={phoneHref}
+          onClick={() => trackCallClick("lockout-final")}
+          className="inline-flex items-center justify-center gap-3 px-7 py-4 bg-[#1677FF] text-[#171C22] font-bold text-lg rounded hover:bg-[#0D63DA] transition-colors min-h-[56px] mb-6"
+          data-testid="button-call-final"
+        >
+          <Phone size={20} />
+          {hasPhone ? `Call Now — ${siteContent.business.phone}` : "Call Now"}
+        </CallLink>
+        <QuotePageLink className="mb-6 inline-flex min-h-14 items-center justify-center gap-3 rounded bg-[#1677FF] px-7 py-4 text-lg font-bold text-[#171C22] hover:bg-[#0D63DA]" data-testid="button-instant-quote-lockout-final">Get instant quote</QuotePageLink>
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6">
+          {["Estimated arrival time", "Clear quote before dispatch", "Immediate dispatch if available"].map(pt => (
+            <span key={pt} className="inline-flex items-center gap-1.5 text-xs text-white/55">
+              <CheckCircle size={13} className="text-[#1677FF] shrink-0" />
+              {pt}
+            </span>
+          ))}
         </div>
-      </section>
-
+      </LocksmithActionCard>
     </PageLayout>
   );
 }

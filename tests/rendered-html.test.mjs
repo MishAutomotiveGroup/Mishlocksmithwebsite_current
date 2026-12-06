@@ -57,4 +57,12 @@ test("renders production website metadata", async (t) => {
   const html = await response.text();
   assert.doesNotMatch(html, developmentPreviewMeta);
   assert.match(html, /https:\/\/mishautolocksmiths\.co\.uk/i);
+
+  await t.test("places the service chooser in the homepage hero and omits the portrait", () => {
+    const hero = html.split('data-testid="section-hero">')[1]?.split('data-testid="section-photo-collage"')[0];
+    assert.ok(hero);
+    assert.match(hero, /Mobile Auto Locksmith Across Surrey/);
+    assert.match(hero, /id="instant-quote"/);
+    assert.doesNotMatch(hero, /src="\/images\/technician-hero\.png"/);
+  });
 });
