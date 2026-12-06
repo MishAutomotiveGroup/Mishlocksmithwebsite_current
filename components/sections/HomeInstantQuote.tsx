@@ -1,7 +1,6 @@
 "use client";
 
-import { Car, KeyRound, Search } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Car, ChevronRight, KeyRound } from "lucide-react";
 import { Link } from "wouter";
 import { trackEvent } from "@/lib/analytics";
 
@@ -23,52 +22,36 @@ const services = [
 ] as const;
 
 export default function HomeInstantQuote() {
-  const [showServices, setShowServices] = useState(false);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-
-  useEffect(() => {
-    if (showServices) headingRef.current?.focus({ preventScroll: true });
-  }, [showServices]);
-
   return (
     <section
       id="instant-quote"
-      className="scroll-mt-24 text-[#171C22]"
+      aria-labelledby="home-quote-heading"
+      className="scroll-mt-24 rounded-xl border border-[#1677FF]/20 bg-white p-4 text-[#171C22] shadow-sm sm:p-5"
       data-testid="section-home-instant-quote"
     >
-      {showServices ? (
-        <div className="rounded-xl border border-[#171C22]/15 bg-white p-4 shadow-sm sm:p-5">
-          <h2 ref={headingRef} tabIndex={-1} className="text-xl font-bold">Get an instant quote</h2>
-          <p className="mt-1 text-sm text-[#171C22]/70">What service do you need?</p>
-          <div className="mt-4 grid gap-3">
-            {services.map(({ href, title, description, icon: Icon, clickEvent }) => (
-              <Link
-                key={href}
-                href={href}
-                onClick={() => trackEvent(clickEvent)}
-                className="flex min-h-20 items-center gap-4 rounded-lg border border-[#171C22]/15 bg-[#F4F6F8] p-3 text-left transition hover:border-[#1677FF] hover:bg-[#EAF3FF]"
-              >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#1677FF] text-[#171C22]">
-                  <Icon size={22} aria-hidden="true" />
-                </span>
-                <span>
-                  <strong className="block text-base">{title}</strong>
-                  <span className="mt-1 block text-sm text-[#171C22]/70">{description}</span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setShowServices(true)}
-          className="flex min-h-16 w-full items-center justify-center gap-3 rounded-lg bg-[#1677FF] px-6 py-4 text-xl font-bold transition-colors hover:bg-[#0D63DA] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171C22]"
-        >
-          <Search size={22} aria-hidden="true" />
-          Get instant quote
-        </button>
-      )}
+      <h2 id="home-quote-heading" className="text-[1.65rem] leading-tight font-extrabold tracking-tight text-[#0754B8] sm:text-3xl">
+        Get an instant quote
+      </h2>
+      <p className="mt-1 text-sm text-[#171C22]/75">What service do you need?</p>
+      <div className="mt-4 grid gap-2.5">
+        {services.map(({ href, title, description, icon: Icon, clickEvent }) => (
+          <Link
+            key={href}
+            href={href}
+            onClick={() => trackEvent(clickEvent)}
+            className="flex min-h-[72px] items-center gap-3 rounded-lg border border-[#1677FF]/15 bg-[#F1F6FF] p-2.5 text-left transition-colors hover:border-[#1677FF] hover:bg-[#E4EFFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0754B8]"
+          >
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[#0754B8] text-white">
+              <Icon size={22} aria-hidden="true" />
+            </span>
+            <span className="flex-1">
+              <strong className="block text-base leading-tight">{title}</strong>
+              <span className="mt-1 block text-sm leading-snug text-[#171C22]/75">{description}</span>
+            </span>
+            <ChevronRight size={17} aria-hidden="true" className="shrink-0 text-[#0754B8]" />
+          </Link>
+        ))}
+      </div>
     </section>
   );
 }

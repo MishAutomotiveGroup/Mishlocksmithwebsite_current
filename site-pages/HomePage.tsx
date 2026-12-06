@@ -1,4 +1,4 @@
-import { Phone } from "lucide-react";
+import { CheckCircle, Phone } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import ServiceCoverageSection from "@/components/sections/ServiceCoverageSection";
 import LockoutCoverageCheck from "@/components/booking/LockoutCoverageCheck";
@@ -7,6 +7,7 @@ import { siteContent } from "@/content/siteContent";
 import { trackCallClick, trackEvent } from "@/lib/analytics";
 import HomeInstantQuote from "@/components/sections/HomeInstantQuote";
 import LocksmithHero from "@/components/sections/LocksmithHero";
+import OpenIndicator from "@/components/sections/OpenIndicator";
 import {
   LocksmithActionCard, LocksmithBenefits, LocksmithFaqs, LocksmithServicePrompt, LocksmithSteps,
 } from "@/components/sections/LocksmithPageSections";
@@ -16,6 +17,53 @@ const hasPhone = siteContent.business.phone !== "PHONE_NUMBER_PLACEHOLDER";
 
 const whatsappMessage = "Hi, I'd like a quote for auto locksmith help.\n\nService needed:\nVehicle make, model and year:\nPostcode / area:";
 const whatsappUrl = `https://wa.me/${siteContent.business.whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`;
+
+const homeHeroBenefits = [
+  "Damage-free vehicle entry",
+  "Compatibility checked before booking",
+  "No call-out fee",
+];
+
+function HomeHeroIntro() {
+  return (
+    <div className="relative isolate flex items-center overflow-hidden bg-[#171C22]">
+      <img
+        src="/images/technician-hero.png"
+        alt="Mishkah, mobile auto locksmith"
+        className="pointer-events-none absolute inset-y-0 right-0 -z-20 h-full w-[56%] object-cover object-[52%_27%] sm:w-[49%] lg:w-[56%]"
+        loading="eager"
+        fetchPriority="high"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#171C22_39%,rgba(23,28,34,.94)_46%,rgba(23,28,34,.4)_62%,transparent_76%),linear-gradient(0deg,#171C22_0%,rgba(23,28,34,.8)_22%,transparent_58%)]"
+      />
+      <div className="w-full px-4 py-6 sm:px-8 sm:py-9 lg:px-9 lg:py-12 xl:px-12">
+        <p className="mb-2 text-sm font-semibold text-[#E2EAF5]">Based in Guildford</p>
+        <h1 className="font-extrabold leading-[1.02] tracking-tight text-[#63ABFF] [font-size:clamp(2rem,9.5vw,3.75rem)]">
+          <span className="block">Mobile Auto</span>{" "}
+          <span className="block">Locksmith</span>{" "}
+          <span className="block">Across Surrey</span>
+        </h1>
+        <p className="mt-4 max-w-[66%] text-base leading-snug text-[#E2EAF5] sm:max-w-[53%] lg:max-w-[55%]">
+          We come to you for vehicle lockouts, spare keys and replacement keys.
+        </p>
+        <div className="mt-4 w-fit rounded-lg border border-[#63ABFF]/25 bg-[#141D29]/90 px-3 py-2.5 sm:mt-5 sm:px-4">
+          <p className="text-sm font-bold text-[#A4CDFF]">Clear quotes before we travel</p>
+          <ul className="mt-2 grid gap-1.5">
+            {homeHeroBenefits.map((benefit) => (
+              <li key={benefit} className="flex items-start gap-2 text-sm leading-tight text-white">
+                <CheckCircle aria-hidden="true" size={15} className="mt-px shrink-0 text-[#63ABFF]" />
+                {benefit}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="mt-2 w-fit empty:hidden"><OpenIndicator /></div>
+      </div>
+    </div>
+  );
+}
 
 const homeFaqs = [
   {
@@ -62,25 +110,12 @@ export default function HomePage() {
       }}
     >
       <LocksmithHero
-        title="Mobile Auto Locksmith Across Surrey"
-        alternateService={{
-          href: "/vehicle-lockout",
-          question: "Locked out of your car?",
-          label: "Get a vehicle entry quote",
-        }}
-        highlight="Clear quotes confirmed before we travel."
-        description="Based in Guildford, we come to you for vehicle lockouts, spare keys and replacement keys for supported vehicles."
-        benefits={[
-          "Damage-free vehicle entry",
-          "Compatibility checked before booking",
-          "No call-out fee",
-        ]}
+        intro={<HomeHeroIntro />}
         quote={<HomeInstantQuote />}
         phoneHref={phoneHref}
         whatsappHref={whatsappUrl}
         analyticsSource="homepage-hero"
         photoLabel="Mobile auto locksmith work"
-        showPortrait={false}
       />
 
       <LocksmithServicePrompt
