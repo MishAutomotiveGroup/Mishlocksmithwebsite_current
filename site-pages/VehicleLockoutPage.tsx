@@ -78,9 +78,9 @@ export default function VehicleLockoutPage() {
     >
 
       {/* ── HERO ──────────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-[#171C22] text-white lg:grid lg:min-h-[calc(100svh-var(--site-header-height))] lg:grid-cols-[minmax(0,60%)_minmax(0,40%)]" data-testid="section-hero">
+      <section className="relative overflow-hidden bg-[#171C22] text-white lg:grid lg:grid-cols-[minmax(0,60%)_minmax(0,40%)]" data-testid="section-hero">
 
-        <div className="relative">
+        <div className="relative lg:min-h-[calc(100svh-var(--site-header-height))] lg:self-start">
           <div
             className="pointer-events-none absolute inset-y-0 right-0 w-[64%] min-[360px]:w-[70%] md:w-[60%] md:max-w-[900px]"
             aria-hidden="true"
