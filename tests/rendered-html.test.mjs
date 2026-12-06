@@ -58,7 +58,7 @@ test("renders production website metadata", async (t) => {
   assert.doesNotMatch(html, developmentPreviewMeta);
   assert.match(html, /https:\/\/mishautolocksmiths\.co\.uk/i);
 
-  await t.test("shows the homepage portrait and both quote choices on initial render", () => {
+  await t.test("shows the homepage unlocking photo and both quote choices on initial render", () => {
     const hero = html.split('data-testid="section-hero">')[1]?.split('data-testid="section-photo-collage"')[0];
     assert.ok(hero);
     assert.match(hero.replace(/<!--.*?-->|<[^>]*>/gs, ""), /Mobile Auto Locksmith Across Surrey/);
@@ -68,7 +68,8 @@ test("renders production website metadata", async (t) => {
     assert.match(quote, /href="\/vehicle-lockout"/);
     assert.match(quote, /href="\/spare-car-key"/);
     assert.doesNotMatch(quote, /<button\b/);
-    assert.match(hero, /src="\/images\/technician-hero\.png"/);
+    assert.match(hero, /alt="Mishkah unlocking a black car at the driver’s door"/);
+    assert.match(hero, /src="[^"]*%2Fimages%2Fjob2\.png/);
     assert.match(hero, /No call-out fee/);
   });
 });

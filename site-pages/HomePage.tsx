@@ -1,4 +1,5 @@
 import { CheckCircle, Phone } from "lucide-react";
+import Image from "next/image";
 import PageLayout from "@/components/layout/PageLayout";
 import ServiceCoverageSection from "@/components/sections/ServiceCoverageSection";
 import LockoutCoverageCheck from "@/components/booking/LockoutCoverageCheck";
@@ -26,26 +27,15 @@ const homeHeroBenefits = [
 
 function HomeHeroIntro() {
   return (
-    <div className="relative isolate flex items-center overflow-hidden bg-[#171C22]">
-      <img
-        src="/images/technician-hero.png"
-        alt="Mishkah, mobile auto locksmith"
-        className="pointer-events-none absolute inset-y-0 right-0 -z-20 h-full w-[56%] object-cover object-[52%_27%] sm:w-[49%] lg:w-[56%]"
-        loading="eager"
-        fetchPriority="high"
-      />
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#171C22_39%,rgba(23,28,34,.94)_46%,rgba(23,28,34,.4)_62%,transparent_76%),linear-gradient(0deg,#171C22_0%,rgba(23,28,34,.8)_22%,transparent_58%)]"
-      />
-      <div className="w-full px-4 py-6 sm:px-8 sm:py-9 lg:px-9 lg:py-12 xl:px-12">
+    <div className="grid content-center items-center gap-5 bg-[#171C22] px-4 pt-6 sm:px-8 md:grid-cols-[minmax(0,47%)_minmax(0,1fr)] md:py-8 lg:px-6 xl:gap-6 xl:px-9">
+      <div>
         <p className="mb-2 text-sm font-semibold text-[#E2EAF5]">Based in Guildford</p>
-        <h1 className="font-extrabold leading-[1.02] tracking-tight text-[#63ABFF] [font-size:clamp(2rem,9.5vw,3.75rem)]">
+        <h1 className="font-extrabold leading-[1.02] tracking-tight text-[#63ABFF] [font-size:clamp(2rem,9.5vw,3.75rem)] md:[font-size:clamp(2rem,5.5vw,3.75rem)] lg:[font-size:clamp(2rem,3.35vw,3.75rem)]">
           <span className="block">Mobile Auto</span>{" "}
           <span className="block">Locksmith</span>{" "}
           <span className="block">Across Surrey</span>
         </h1>
-        <p className="mt-4 max-w-[66%] text-base leading-snug text-[#E2EAF5] sm:max-w-[53%] lg:max-w-[55%]">
+        <p className="mt-4 max-w-sm text-base leading-snug text-[#E2EAF5]">
           We come to you for vehicle lockouts, spare keys and replacement keys.
         </p>
         <div className="mt-4 w-fit rounded-lg border border-[#63ABFF]/25 bg-[#141D29]/90 px-3 py-2.5 sm:mt-5 sm:px-4">
@@ -60,6 +50,17 @@ function HomeHeroIntro() {
           </ul>
         </div>
         <div className="mt-2 w-fit empty:hidden"><OpenIndicator /></div>
+      </div>
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl md:aspect-square">
+        <Image
+          src="/images/job2.png"
+          alt="Mishkah unlocking a black car at the driver’s door"
+          fill
+          sizes="(min-width: 1024px) 32vw, (min-width: 768px) 50vw, calc(100vw - 2rem)"
+          className="object-cover object-top"
+          loading="eager"
+          fetchPriority="high"
+        />
       </div>
     </div>
   );
