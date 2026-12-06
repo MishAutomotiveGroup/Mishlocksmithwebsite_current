@@ -79,9 +79,9 @@ export default function SpareCarKeyPage() {
           "Mobile key cutting and programming",
         ]}
         quote={
-          <div id="spare-key-quote" className="scroll-mt-24">
+          <section id="spare-key-quote" aria-labelledby="spare-key-quote-heading" className="scroll-mt-24">
             <VehicleQuoteSearch />
-          </div>
+          </section>
         }
         phoneHref={phoneHref}
         whatsappHref={whatsappUrl}

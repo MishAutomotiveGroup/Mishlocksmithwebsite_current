@@ -31,7 +31,7 @@ export default function SearchableSelect({
   options: SearchableSelectOption[];
   placeholder: string;
   disabled?: boolean;
-  variant?: "dark" | "light";
+  variant?: "dark" | "light" | "charcoal";
   onChange: (value: string) => void;
 }) {
   const inputId = useId();
@@ -42,6 +42,17 @@ export default function SearchableSelect({
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const selectedLabel = options.find((option) => option.value === value)?.label ?? "";
   const isLight = variant === "light";
+  const isCharcoal = variant === "charcoal";
+  const iconColor = isCharcoal
+    ? "text-slate-400"
+    : disabled
+      ? isLight ? "text-slate-300" : "text-white/25"
+      : "text-[#171C22]/45";
+  const inputClass = {
+    light: "h-11 w-full rounded-xl border border-slate-300 bg-white py-2 pl-10 pr-10 text-sm font-semibold text-[#171C22] outline-none transition placeholder:font-normal placeholder:text-slate-400 focus:border-[#1677FF] focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:placeholder:text-slate-400",
+    dark: "h-12 w-full rounded-lg border border-white/20 bg-white py-2 pl-10 pr-10 text-base font-semibold text-[#171C22] outline-none transition placeholder:text-[#171C22]/45 focus:border-[#1677FF] focus:ring-2 focus:ring-[#1677FF]/30 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35 disabled:placeholder:text-white/30",
+    charcoal: "h-11 w-full rounded-xl border border-slate-600 bg-slate-950 py-2 pl-10 pr-10 text-sm font-semibold text-white placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-blue-400 disabled:cursor-not-allowed disabled:opacity-60",
+  }[variant];
 
   const filteredOptions = useMemo(() => {
     const search = normaliseSearch(query);
@@ -81,15 +92,13 @@ export default function SearchableSelect({
         htmlFor={inputId}
         className={isLight ? "block text-xs font-semibold text-slate-600" : "block text-xs font-semibold text-white/75"}
       >
-        {label}<span aria-hidden="true" className="text-red-600"> *</span>
+        {label}<span aria-hidden="true" className={isCharcoal ? "text-red-400" : "text-red-600"}> *</span>
       </label>
       <div className="relative mt-1.5">
         <Search
           size={17}
           aria-hidden="true"
-          className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 ${
-            disabled ? (isLight ? "text-slate-300" : "text-white/25") : "text-[#171C22]/45"
-          }`}
+          className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 ${iconColor}`}
         />
         <input
           id={inputId}
@@ -128,18 +137,12 @@ export default function SearchableSelect({
               setOpen(false);
             }
           }}
-          className={
-            isLight
-              ? "h-11 w-full rounded-xl border border-slate-300 bg-white py-2 pl-10 pr-10 text-sm font-semibold text-[#171C22] outline-none transition placeholder:font-normal placeholder:text-slate-400 focus:border-[#1677FF] focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:placeholder:text-slate-400"
-              : "h-12 w-full rounded-lg border border-white/20 bg-white py-2 pl-10 pr-10 text-base font-semibold text-[#171C22] outline-none transition placeholder:text-[#171C22]/45 focus:border-[#1677FF] focus:ring-2 focus:ring-[#1677FF]/30 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35 disabled:placeholder:text-white/30"
-          }
+          className={inputClass}
         />
         <ChevronDown
           size={18}
           aria-hidden="true"
-          className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 transition ${
-            disabled ? (isLight ? "text-slate-300" : "text-white/25") : "text-[#171C22]/45"
-          } ${open ? "rotate-180" : ""}`}
+          className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 transition ${iconColor} ${open ? "rotate-180" : ""}`}
         />
       </div>
 
@@ -147,7 +150,7 @@ export default function SearchableSelect({
         <div
           id={listboxId}
           role="listbox"
-          className="absolute z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-[#171C22]/15 bg-white p-1 text-[#171C22] shadow-2xl"
+          className={`absolute z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border p-1 shadow-2xl ${isCharcoal ? "border-slate-600 bg-slate-950 text-white" : "border-[#171C22]/15 bg-white text-[#171C22]"}`}
         >
           {filteredOptions.length > 0 ? filteredOptions.map((option, index) => (
             <button
@@ -160,14 +163,16 @@ export default function SearchableSelect({
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => chooseOption(option)}
               className={`flex min-h-11 w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm font-semibold transition ${
-                highlightedIndex === index ? "bg-[#EAF3FF] text-[#0D63DA]" : "hover:bg-[#F4F6F8]"
+                highlightedIndex === index
+                  ? (isCharcoal ? "bg-blue-950 text-blue-200" : "bg-[#EAF3FF] text-[#0D63DA]")
+                  : (isCharcoal ? "hover:bg-slate-800" : "hover:bg-[#F4F6F8]")
               }`}
             >
               <span>{option.label}</span>
               {option.value === value && <Check size={16} aria-hidden="true" className="shrink-0 text-[#1677FF]" />}
             </button>
           )) : (
-            <p className="px-3 py-4 text-sm text-[#171C22]/60">No matching options found.</p>
+            <p className={`px-3 py-4 text-sm ${isCharcoal ? "text-slate-300" : "text-[#171C22]/60"}`}>No matching options found.</p>
           )}
         </div>
       )}

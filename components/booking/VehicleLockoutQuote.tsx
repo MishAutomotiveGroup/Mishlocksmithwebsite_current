@@ -5,6 +5,7 @@ import { CheckCircle2, Loader2, MessageCircle, Phone, Search } from "lucide-reac
 import { siteContent } from "@/content/siteContent";
 import { trackCallClick, trackWhatsAppClick } from "@/lib/analytics";
 import SearchableSelect from "@/components/vehicle-search/SearchableSelect";
+import { InstantQuoteCard, VehicleEntryToggle } from "@/components/booking/InstantQuoteForm";
 import LockoutLocationField from "@/components/booking/LockoutLocationField";
 import { CallLink, useCallAvailability } from "@/components/contact/CallAvailability";
 import ClosedQuoteNotice from "@/components/contact/ClosedQuoteNotice";
@@ -260,47 +261,25 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
 
   return (
     <section id="lockout-quote" ref={quoteSection} tabIndex={-1} aria-labelledby="lockout-quote-heading" className="scroll-mt-24 text-[#171C22] focus:outline-none">
-      <div className="mx-auto max-w-3xl rounded-2xl border bg-white p-5 shadow-lg sm:p-8">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#1677FF]">
-          Vehicle lockout
-        </p>
-        <h2 id="lockout-quote-heading" className="mt-1 text-2xl font-extrabold text-[#171C22]">
-          Get an instant quote
-        </h2>
-        <p className="mt-2 text-sm text-slate-600">
-          Tell us which vehicle needs opening and where it is located.
-        </p>
+      <InstantQuoteCard
+        service="Vehicle lockout"
+        headingId="lockout-quote-heading"
+        description="Tell us which vehicle needs opening and where it is located."
+      >
         <form onSubmit={getQuote} className="mt-6 space-y-5">
-          <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1">
-            <button
-              type="button"
-              disabled={regLoading}
-              aria-pressed={mode === "registration"}
-              onClick={() => {
-                setMode("registration");
+          <VehicleEntryToggle
+            mode={mode}
+            disabled={regLoading}
+            onChange={(nextMode) => {
+              setMode(nextMode);
+              if (nextMode === "registration") {
                 setRegistrationError("");
                 setManualEntryReason(null);
-                setVehicle(null);
-                resetVehicleConfirmation();
-              }}
-              className={`rounded-lg px-3 py-2.5 text-sm font-bold ${mode === "registration" ? "bg-white shadow" : "text-slate-500"}`}
-            >
-              Use registration
-            </button>
-            <button
-              type="button"
-              disabled={regLoading}
-              aria-pressed={mode === "manual"}
-              onClick={() => {
-                setMode("manual");
-                setVehicle(null);
-                resetVehicleConfirmation();
-              }}
-              className={`rounded-lg px-3 py-2.5 text-sm font-bold ${mode === "manual" ? "bg-white shadow" : "text-slate-500"}`}
-            >
-              Select manually
-            </button>
-          </div>
+              }
+              setVehicle(null);
+              resetVehicleConfirmation();
+            }}
+          />
           {manualEntryReason ? (
             <p role={manualEntryReason === "lookup-failed" ? "alert" : "status"} className="rounded-lg bg-amber-50 p-3 text-sm font-semibold text-amber-900">
               {manualEntryReason === "lookup-failed" ? registrationFallbackMessage : rejectedVehicleMessage}
@@ -599,7 +578,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
             </p>
           ) : null}
         </form>
-      </div>
+      </InstantQuoteCard>
     </section>
   );
 }
