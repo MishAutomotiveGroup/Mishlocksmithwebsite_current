@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     }
     if (input.action === "manual_booking") {
       const recordId=String(input.recordId??""); const keyType=String(input.keyType??"") as BookableKeyType;
-      if(!recordId) throw new Error("Choose an existing key record. Create it in the key database first if it is missing.");
+      if(!recordId) throw new Error("Choose an existing key record. Create it in Key Records first if it is missing.");
       const force=Boolean(input.force); const requestedStartsAt=String(input.startsAt??"");
       const serviceType=input.serviceType==="akl"?"akl":"add_key";
       const availability=await calculateBookingAvailability(recordId,keyType,String(input.vehiclePostcode??""),force?requestedStartsAt:null,serviceType);

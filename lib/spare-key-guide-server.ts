@@ -5,6 +5,13 @@ import { getDb } from "@/db";
 import { spareKeyGuidePrices } from "@/db/schema";
 import { normaliseVehicleMake, normaliseVehicleName, vehicleCatalogueOptions } from "@/lib/vehicle-catalogue";
 
+export async function listSpareKeyGuidePrices() {
+  return getDb().select({
+    vehicleId: spareKeyGuidePrices.vehicleGenerationId,
+    pricePence: spareKeyGuidePrices.sparePricePence,
+  }).from(spareKeyGuidePrices);
+}
+
 export async function getSpareKeyGuidePrice(vehicle: {
   make: string;
   model: string;

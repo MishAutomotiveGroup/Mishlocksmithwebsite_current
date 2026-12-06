@@ -18,6 +18,7 @@ import {
   type PowerSupplyRequirement,
   type YesNoUnknown,
 } from "@/lib/key-records";
+import { carKeyHelperUrl } from "@/lib/car-key-helper";
 import AdminHeader from "@/components/key-database/AdminHeader";
 import SearchableSelect from "@/components/vehicle-search/SearchableSelect";
 import type { VehicleCatalogueOption } from "@/lib/vehicle-catalogue";
@@ -85,15 +86,6 @@ function vehicleModelMatches(apiModel: string, catalogueModel: string) {
   const api = normaliseVehicleWords(apiModel);
   const catalogue = normaliseVehicleWords(catalogueModel);
   return api === catalogue || api.startsWith(`${catalogue} `) || catalogue.startsWith(`${api} `);
-}
-
-function carKeyHelperSlug(value: string) {
-  return normaliseVehicleWords(value).replace(/\s+/g, "-");
-}
-
-function carKeyHelperUrl(vehicle: VehicleCatalogueOption, searchedYear?: number | null) {
-  const year = searchedYear ?? vehicle.yearFrom;
-  return `https://www.carkeyhelper.com/keys/${carKeyHelperSlug(vehicle.make)}/${carKeyHelperSlug(vehicle.model)}/${year}?market=eu`;
 }
 
 function clockMinutes(value: string) {
@@ -321,7 +313,7 @@ export default function KeyDatabaseAdmin({ adminName, initialVehicleId = "", ini
     setModel("");
     setSelectedVehicleId("");
     setMarketFilter("");
-    window.history.replaceState(null, "", "/key-database");
+    window.history.replaceState(null, "", "/key-records");
   }
 
   async function lookupRegistration() {
@@ -337,7 +329,7 @@ export default function KeyDatabaseAdmin({ adminName, initialVehicleId = "", ini
     setMake("");
     setModel("");
     setSelectedVehicleId("");
-    window.history.replaceState(null, "", "/key-database");
+    window.history.replaceState(null, "", "/key-records");
     try {
       const response = await fetch("/api/vehicle-registration", {
         method: "POST",
@@ -369,7 +361,7 @@ export default function KeyDatabaseAdmin({ adminName, initialVehicleId = "", ini
       setModel(matchedModel);
       if (candidates.length === 1) {
         setSelectedVehicleId(candidates[0].id);
-        window.history.replaceState(null, "", `/key-database?vehicle=${encodeURIComponent(candidates[0].id)}`);
+        window.history.replaceState(null, "", `/key-records?vehicle=${encodeURIComponent(candidates[0].id)}`);
       }
     } catch (lookupError) {
       setRegistrationError(lookupError instanceof Error ? lookupError.message : "We couldn't check that registration right now.");
@@ -411,13 +403,13 @@ export default function KeyDatabaseAdmin({ adminName, initialVehicleId = "", ini
 
   return (
     <main className="admin-shell">
-      <AdminHeader adminName={adminName} sectionTitle="Key database" />
+      <AdminHeader adminName={adminName} sectionTitle="Key records" />
 
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#1677FF]">Internal tools</p>
-            <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Vehicle key database</h1>
+            <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Vehicle key records</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
               Check programming capability, equipment, stock, suppliers, lead times and prices before accepting a job.
             </p>
@@ -515,7 +507,7 @@ export default function KeyDatabaseAdmin({ adminName, initialVehicleId = "", ini
                     setMake(nextMake);
                     setModel("");
                     setSelectedVehicleId("");
-                    window.history.replaceState(null, "", "/key-database");
+                    window.history.replaceState(null, "", "/key-records");
                   }}
                 />
                 <SearchableSelect
@@ -529,7 +521,7 @@ export default function KeyDatabaseAdmin({ adminName, initialVehicleId = "", ini
                     setRegistrationResult(null);
                     setModel(nextModel);
                     setSelectedVehicleId("");
-                    window.history.replaceState(null, "", "/key-database");
+                    window.history.replaceState(null, "", "/key-records");
                   }}
                 />
                 <SearchableSelect
@@ -541,7 +533,7 @@ export default function KeyDatabaseAdmin({ adminName, initialVehicleId = "", ini
                   variant="light"
                   onChange={(vehicleId) => {
                     setSelectedVehicleId(vehicleId);
-                    window.history.replaceState(null, "", `/key-database?vehicle=${encodeURIComponent(vehicleId)}`);
+                    window.history.replaceState(null, "", `/key-records?vehicle=${encodeURIComponent(vehicleId)}`);
                   }}
                 />
                 <label className="block text-sm font-bold text-slate-800">4. Market

@@ -48,7 +48,7 @@ export default function KeyProfileSummaryCard({
         </div>
       </div>
       <div className="border-t border-slate-200 p-4">
-        <a href={`/key-database?record=${encodeURIComponent(recordId)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#171C22] px-5 py-2.5 text-sm font-extrabold text-white hover:bg-black">
+        <a href={`/key-records?record=${encodeURIComponent(recordId)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#171C22] px-5 py-2.5 text-sm font-extrabold text-white hover:bg-black">
           Open key record
         </a>
       </div>

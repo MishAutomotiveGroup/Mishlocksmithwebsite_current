@@ -8,6 +8,11 @@ const source = readFileSync(new URL("../app/api/spare-key-quote/route.ts", impor
 const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
+const pricing = {};
+const pricingSource = readFileSync(new URL("../lib/spare-key-pricing.ts", import.meta.url), "utf8");
+vm.runInNewContext(ts.transpileModule(pricingSource, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText, { exports: pricing });
 const location = { placeId: "guildford-car-park", address: "Car Park, Guildford GU1 1AA", postcode: "GU1 1AA" };
 const sessionToken = "spare-key-session-token";
 const outsideArea = "Sorry, your location is outside our service area.";
@@ -46,6 +51,7 @@ function loadQuoteRoute(sparePrice, covered = true) {
         return sparePrice;
       },
     },
+    "@/lib/spare-key-pricing": pricing,
     "@/lib/vehicle-catalogue": { findVehicleCatalogueOption: (id) => id === "fiesta" ? vehicle : null },
   };
   const exports = {};

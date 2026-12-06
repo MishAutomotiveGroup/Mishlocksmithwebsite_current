@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import KeyDatabaseAdmin from "@/components/key-database/KeyDatabaseAdmin";
+import AdminHeader from "@/components/key-database/AdminHeader";
+import VehiclePriceDatabase from "@/components/key-database/VehiclePriceDatabase";
 import { getAdminSession } from "@/lib/admin-auth";
+import { listSpareKeyGuidePrices } from "@/lib/spare-key-guide-server";
 
 export const dynamic = "force-dynamic";
 
@@ -18,5 +20,23 @@ export default async function KeyDatabasePage({
   const user = await getAdminSession();
   if (!user) redirect("/admin-login");
   const { vehicle = "", record = "" } = await searchParams;
-  return <KeyDatabaseAdmin adminName={user.displayName} initialVehicleId={vehicle} initialRecordId={record} />;
+  if (record) redirect(`/key-records?record=${encodeURIComponent(record)}`);
+
+  let prices: Awaited<ReturnType<typeof listSpareKeyGuidePrices>> | null = null;
+  try {
+    prices = await listSpareKeyGuidePrices();
+  } catch (error) {
+    console.error("Unable to load vehicle guide prices", error);
+  }
+
+  return (
+    <div className="min-h-screen bg-[#edf2f7] text-slate-900">
+      <AdminHeader adminName={user.displayName} sectionTitle="Key database" />
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Key database</h1>
+        <p className="mt-2 text-sm text-slate-600">Guide prices by vehicle generation</p>
+        <VehiclePriceDatabase key={vehicle} initialVehicleId={vehicle} prices={prices} />
+      </main>
+    </div>
+  );
 }

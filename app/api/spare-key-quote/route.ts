@@ -3,9 +3,8 @@ import { OUTSIDE_LOCKOUT_AREA } from "@/lib/lockout-coverage";
 import { checkLockoutCoverage, LockoutCoverageError } from "@/lib/lockout-coverage-server";
 import { createQuoteReference } from "@/lib/quote-reference-server";
 import { getSpareKeyGuidePrice } from "@/lib/spare-key-guide-server";
+import { allKeysLostSurchargePence } from "@/lib/spare-key-pricing";
 import { findVehicleCatalogueOption } from "@/lib/vehicle-catalogue";
-
-const allKeysLostSurchargePence = 10_000;
 
 export async function POST(request: Request) {
   if (!requestIsSameOrigin(request)) {
