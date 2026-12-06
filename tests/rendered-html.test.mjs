@@ -79,4 +79,12 @@ test("renders production website metadata", async (t) => {
     assert.deepEqual(photos, ["job2.png", "hero-key-white-car.webp", "hero-key-beige-car.webp", "job7.png"]);
     assert.match(hero, /No call-out fee/);
   });
+
+  await t.test("redirects retired admin pages to the hub", async () => {
+    for (const path of ["/stock-control", "/call-availability"]) {
+      const redirect = await fetch(new URL(path, url), { redirect: "manual" });
+      assert.equal(redirect.status, 307);
+      assert.equal(redirect.headers.get("location"), "/admin");
+    }
+  });
 });

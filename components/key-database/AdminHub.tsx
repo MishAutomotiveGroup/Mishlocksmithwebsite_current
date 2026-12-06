@@ -5,9 +5,7 @@ const tools = [
   { href: "/key-database", number: "01", title: "Key database", description: "Check key prices by vehicle generation and open Car Key Helper." },
   { href: "/quote-log", number: "02", title: "Quote log", description: "Review customer searches, vehicle details and match results." },
   { href: "/bookings", number: "03", title: "Booking calendar", description: "Set working hours, block time and manage appointments." },
-  { href: "/stock-control", number: "04", title: "Stock and suppliers", description: "Log restocks, view inventory and manage supplier delivery options." },
-  { href: "/call-availability", number: "05", title: "Calls and enquiries", description: "Control call availability and review customer enquiries." },
-  { href: "/dispatch-availability", number: "06", title: "Dispatch & Availability", description: "Set the operating base, live location, travel buffer and bookable hours." },
+  { href: "/dispatch-availability", number: "04", title: "Dispatch & Availability", description: "Set the operating base, live location, travel buffer and bookable hours." },
 ];
 
 export default function AdminHub({ adminName }: { adminName: string }) {

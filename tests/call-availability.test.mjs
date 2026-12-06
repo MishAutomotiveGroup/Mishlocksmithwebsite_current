@@ -19,49 +19,48 @@ function loadModule(path, dependencies = {}) {
   return exports;
 }
 
-function availability({ overrideMode = "auto", operating = [], calls = [], blocks = [], jobs = [] } = {}) {
-  const rows = { settings: [{ overrideMode }], operating, calls, blocks, jobs };
-  const getDb = () => ({
-    select: () => ({
-      from: (table) => Object.assign(Promise.resolve(rows[table]), {
-        limit: () => rows[table],
-        where: () => rows[table],
-      }),
-    }),
-  });
+function availability(hours = []) {
   return loadModule("lib/call-availability-server.ts", {
-    "@/db": { getDb },
-    "@/db/schema": { bookingHours: "operating", bookings: "jobs", callAvailabilitySettings: "settings", callBlocks: "blocks", callHours: "calls" },
+    "@/db": {
+      getDb: () => ({
+        select: () => ({
+          from: (table) => {
+            assert.equal(table, "booking hours");
+            return { where: (weekday) => hours.filter((row) => row.weekday === weekday) };
+          },
+        }),
+      }),
+    },
+    "@/db/schema": { bookingHours: "booking hours" },
     "@/lib/booking-time": loadModule("lib/booking-time.ts"),
-    "drizzle-orm": { and: () => null, gt: () => null, inArray: () => null, lte: () => null },
+    "drizzle-orm": { eq: (_column, weekday) => weekday },
   }).getCallAvailability;
 }
 
-test("call buttons close at the configured time even with a legacy force-on override", async () => {
-  const check = availability({ overrideMode: "on" });
-  const before = await check(new Date("2026-12-05T21:59:59Z"));
-  assert.equal(before.available, true);
-  assert.equal(before.closesAt, "2026-12-05T22:00:00.000Z");
-  const after = await check(new Date("2026-12-05T22:00:00Z"));
-  assert.equal(after.available, false);
-  assert.equal(after.reason, "outside_hours");
+test("call buttons follow the default opening hours when no schedule is saved", async () => {
+  const check = availability();
+  assert.equal((await check(new Date("2026-12-05T09:59:59Z"))).reason, "outside_hours");
+  assert.equal((await check(new Date("2026-12-05T10:00:00Z"))).available, true);
+  const beforeClose = await check(new Date("2026-12-05T21:59:59Z"));
+  assert.equal(beforeClose.available, true);
+  assert.equal(beforeClose.closesAt, "2026-12-05T22:00:00.000Z");
+  const afterClose = await check(new Date("2026-12-05T22:00:00Z"));
+  assert.equal(afterClose.available, false);
+  assert.equal(afterClose.reason, "outside_hours");
   assert.equal((await check(new Date("2026-12-06T12:00:00Z"))).reason, "outside_hours");
 });
 
-test("uses the overlap of opening and calling hours in British Summer Time", async () => {
-  const check = availability({
-    operating: [{ weekday: 6, enabled: true, opensAt: "09:00", closesAt: "18:00" }],
-    calls: [{ weekday: 6, enabled: true, opensAt: "10:00", closesAt: "20:00" }],
-  });
-  assert.equal((await check(new Date("2026-06-06T08:30:00Z"))).available, false);
-  assert.equal((await check(new Date("2026-06-06T09:00:00Z"))).closesAt, "2026-06-06T17:00:00.000Z");
+test("uses configured opening hours and closed days in British Summer Time", async () => {
+  const check = availability([
+    { weekday: 6, enabled: true, opensAt: "09:00", closesAt: "18:00" },
+    { weekday: 5, enabled: false, opensAt: "09:00", closesAt: "18:00" },
+    { weekday: 0, enabled: true, opensAt: "09:00", closesAt: "18:00" },
+  ]);
+  assert.equal((await check(new Date("2026-06-05T12:00:00Z"))).reason, "outside_hours");
+  assert.equal((await check(new Date("2026-06-06T07:59:59Z"))).available, false);
+  assert.equal((await check(new Date("2026-06-06T08:00:00Z"))).closesAt, "2026-06-06T17:00:00.000Z");
   assert.equal((await check(new Date("2026-06-06T17:00:00Z"))).reason, "outside_hours");
-});
-
-test("distinguishes temporarily unavailable calls from being outside opening hours", async () => {
-  const withinHours = new Date("2026-12-05T12:00:00Z");
-  assert.equal((await availability({ overrideMode: "off" })(withinHours)).reason, "manual_off");
-  assert.equal((await availability({ blocks: [{}] })(withinHours)).reason, "blocked");
+  assert.equal((await check(new Date("2026-06-07T12:00:00Z"))).available, true);
 });
 
 test("the mobile sticky bar always offers a quote on the relevant service page and switches the contact action", () => {

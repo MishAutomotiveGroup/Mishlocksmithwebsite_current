@@ -8,8 +8,6 @@ const adminPages = [
   { href: "/key-database", label: "Key database" },
   { href: "/quote-log", label: "Quote log" },
   { href: "/bookings", label: "Booking calendar" },
-  { href: "/stock-control", label: "Stock and suppliers" },
-  { href: "/call-availability", label: "Calls and enquiries" },
   { href: "/dispatch-availability", label: "Dispatch & Availability" },
 ];
 
