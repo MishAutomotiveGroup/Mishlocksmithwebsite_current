@@ -585,7 +585,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => trackWhatsAppClick("lockout-quote")}
-                    className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#25D366] px-4 font-bold text-[#171C22] hover:bg-[#20BD5A]"
+                    className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#25D366] px-4 text-center font-bold text-[#171C22] hover:bg-[#20BD5A] lg:mx-auto lg:w-fit"
                   >
                     <MessageCircle size={17} aria-hidden="true" /> Message us on WhatsApp
                   </a>

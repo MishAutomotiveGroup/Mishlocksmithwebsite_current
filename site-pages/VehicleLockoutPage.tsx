@@ -82,9 +82,9 @@ export default function VehicleLockoutPage() {
     >
 
       {/* ── HERO ──────────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-[#171C22] text-white" data-testid="section-hero">
+      <section className="relative overflow-hidden bg-[#171C22] text-white lg:grid lg:grid-cols-[minmax(0,40%)_minmax(0,60%)]" data-testid="section-hero">
 
-        <div className="relative">
+        <div className="relative lg:col-start-2 lg:row-start-1">
           <div
             className="pointer-events-none absolute inset-y-0 right-0 w-[64%] min-[360px]:w-[70%] md:w-[60%] md:max-w-[900px]"
             aria-hidden="true"
@@ -97,11 +97,11 @@ export default function VehicleLockoutPage() {
             <img src="/images/technician-hero.png" alt="" className="w-full h-full object-cover object-[center_18%] md:object-[center_34%]" loading="eager" fetchPriority="high" decoding="sync" />
           </div>
           <div className="block md:hidden absolute inset-0 pointer-events-none" aria-hidden="true" style={{ background: 'linear-gradient(to right, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.35) 45%, transparent 70%)' }} />
-          <div className="hidden md:block absolute inset-0 pointer-events-none" aria-hidden="true" style={{ background: "linear-gradient(to right, #171C22 30%, rgba(23,28,34,0.8) 50%, rgba(23,28,34,0.5) 62%, transparent 80%)" }} />
+          <div className="absolute inset-0 hidden pointer-events-none md:block lg:hidden" aria-hidden="true" style={{ background: "linear-gradient(to right, #171C22 30%, rgba(23,28,34,0.8) 50%, rgba(23,28,34,0.5) 62%, transparent 80%)" }} />
 
-          <div className="relative z-10 mx-auto max-w-[1150px] px-4 md:px-6">
-            <div className="flex min-h-[400px] flex-col pt-7 md:max-w-[55%] md:pt-10">
-              <h1 className="mb-1 text-4xl font-bold leading-tight text-white sm:text-5xl">
+          <div className="relative z-10 mx-auto max-w-[1150px] px-4 md:px-6 lg:mx-0 lg:pl-6 lg:pr-0">
+            <div className="flex min-h-[400px] flex-col pt-7 md:max-w-[55%] md:pt-10 lg:max-w-[51%] lg:pb-6">
+              <h1 className="mb-1 text-4xl font-bold leading-tight text-white sm:text-5xl lg:text-4xl xl:text-5xl">
                 Locked Out of Your Car?
               </h1>
 
@@ -151,10 +151,10 @@ export default function VehicleLockoutPage() {
           </div>
         </div>
 
-        <div className="relative z-10 max-w-[1150px] mx-auto px-4 md:px-6">
-          <div className="pb-4 md:max-w-[55%]">
-            <div className="relative isolate mb-4 py-5 sm:py-7">
-              <div aria-hidden="true" className="absolute inset-y-0 -inset-x-[100vw] -z-10 bg-[#F4F6F8]" />
+        <div className="relative z-10 mx-auto max-w-[1150px] px-4 md:px-6 lg:col-start-1 lg:row-start-1 lg:mx-0 lg:max-w-none lg:bg-[#F4F6F8]">
+          <div className="pb-4 md:max-w-[55%] lg:ml-auto lg:max-w-lg">
+            <div className="relative isolate mb-4 py-5 sm:py-7 lg:pb-0 lg:pt-8">
+              <div aria-hidden="true" className="absolute inset-y-0 -inset-x-[100vw] -z-10 bg-[#F4F6F8] lg:hidden" />
               <VehicleLockoutQuote ref={quoteRef} />
             </div>
 
@@ -181,7 +181,7 @@ export default function VehicleLockoutPage() {
                 onClick={() => trackWhatsAppClick("lockout-hero")}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 w-full px-5 py-3.5 border border-white/25 text-white text-sm font-semibold rounded-lg hover:border-white/55 transition-colors min-h-[50px] mb-6"
+                className="mb-6 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-lg border border-white/25 px-5 py-3.5 text-center text-sm font-semibold text-white transition-colors hover:border-white/55 lg:mx-auto lg:w-fit lg:border-[#171C22]/25 lg:bg-white lg:text-[#171C22] lg:hover:border-[#171C22]/55"
                 data-testid="button-whatsapp-hero"
               >
                 <MessageCircle size={18} />
