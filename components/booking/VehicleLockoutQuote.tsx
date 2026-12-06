@@ -547,19 +547,28 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                   {quote.prices.map(({ service, pricePence }) => (
                     <div key={service} className="py-3 first:pt-0 last:pb-0">
                       <dt className="text-sm font-bold text-blue-700">{LOCKOUT_SERVICE_LABELS[service]}</dt>
-                      <dd className={pricePence === null ? "mt-1 text-sm text-slate-700" : "text-3xl font-black text-[#1677FF]"}>
-                        {pricePence === null
-                          ? "Choose your vehicle generation manually or contact us to confirm the key price."
-                          : formatLockoutPrice(pricePence)}
-                      </dd>
+                      {pricePence === null ? (
+                        <dd className="mt-1 text-sm text-slate-700">Choose your vehicle generation manually or contact us to confirm the key price.</dd>
+                      ) : (
+                        <dd>
+                          <div className="flex flex-wrap items-baseline gap-x-2">
+                            <span className="text-3xl font-black text-[#1677FF]">{formatLockoutPrice(pricePence)}</span>
+                            <small className="text-xs text-slate-700">All inclusive price</small>
+                          </div>
+                          {service === "all_keys_lost" ? (
+                            <p className="mt-1 text-sm">Price includes entry to your car as well as 1 spare key.</p>
+                          ) : null}
+                        </dd>
+                      )}
                     </div>
                   ))}
                 </dl>
-                {hasQuotedPrice ? <p className="text-sm">Call-out included.</p> : null}
               </div>
               <div className="space-y-2 border-t border-blue-200 pt-4">
                 <ClosedQuoteNotice className="rounded-lg bg-white/80 p-3 text-sm text-blue-950" />
+                {callAvailable && hasQuotedPrice ? <p className="text-lg font-bold">Please call to confirm your booking</p> : null}
                 {callAvailable ? <p className="text-sm font-semibold">Have your reference number ready when you call.</p> : null}
+                <p className="text-center text-sm">Reference number <strong className="ml-1 text-lg">{quote.reference}</strong></p>
                 <CallLink
                   href={`tel:${siteContent.business.phoneE164}`}
                   onClick={() => trackCallClick("lockout-quote")}
@@ -567,7 +576,6 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
                 >
                   <Phone size={17} aria-hidden="true" /> {hasQuotedPrice ? "Call to confirm" : "Call for a quote"}
                 </CallLink>
-                <p className="text-center text-sm">Reference number <strong className="ml-1 text-lg">{quote.reference}</strong></p>
               </div>
               {siteContent.business.whatsappEnabled && siteContent.business.whatsappNumber ? (
                 <div className="space-y-2 border-t border-blue-200 pt-4">

@@ -8,12 +8,14 @@ export const LOCKOUT_PRICING = {
   eveningSurchargePence: 1000,
   spareKeyLockoutShare: 0.5,
   allKeysLostSurchargePence: 5000,
+  additionalKeyShare: 0.6,
 } as const;
 
 export const LOCKOUT_SERVICE_LABELS = {
   lockout: "Lockout only",
   spare_key: "Lockout + spare key",
   all_keys_lost: "All keys lost",
+  additional_key: "Each additional key",
 } as const;
 
 export type LockoutKeySituation = "locked_inside" | "lost";
@@ -32,10 +34,14 @@ export function lockoutPricePence(driveSeconds: number, enquiredAt: Date) {
 
 export function lockoutQuotePrices(situation: LockoutKeySituation, lockout: number, spareKey: number | null): LockoutQuotePrice[] {
   if (situation === "lost") {
-    return [{
+    const prices: LockoutQuotePrice[] = [{
       service: "all_keys_lost",
       pricePence: spareKey === null ? null : spareKey + lockout + LOCKOUT_PRICING.allKeysLostSurchargePence,
     }];
+    if (spareKey !== null) {
+      prices.push({ service: "additional_key", pricePence: Math.round(spareKey * LOCKOUT_PRICING.additionalKeyShare) });
+    }
+    return prices;
   }
   return [
     { service: "lockout", pricePence: lockout },

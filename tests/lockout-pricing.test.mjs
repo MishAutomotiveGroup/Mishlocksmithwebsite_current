@@ -31,14 +31,16 @@ test("uses the enquiry time in London in both winter and summer", () => {
   assert.equal(lockoutPricePence(1800, new Date("2026-06-06T23:00:00Z")), 9000);
 });
 
-test("returns the two locked-inside prices in order and one all-keys-lost price", () => {
+test("returns the two locked-inside prices in order", () => {
   const lockedInside = lockoutQuotePrices("locked_inside", 11000, 12345);
   assert.deepEqual(Array.from(lockedInside, (entry) => entry.service), ["lockout", "spare_key"]);
   assert.deepEqual(Array.from(lockedInside, (entry) => entry.pricePence), [11000, 17845]);
+});
 
-  const lost = lockoutQuotePrices("lost", 11000, 12345);
-  assert.deepEqual(Array.from(lost, (entry) => entry.service), ["all_keys_lost"]);
-  assert.deepEqual(Array.from(lost, (entry) => entry.pricePence), [28345]);
+test("quotes each additional key at 60% of the spare-key price, rounded to the nearest penny", () => {
+  const lost = lockoutQuotePrices("lost", 11000, 12346);
+  assert.deepEqual(Array.from(lost, (entry) => entry.service), ["all_keys_lost", "additional_key"]);
+  assert.deepEqual(Array.from(lost, (entry) => entry.pricePence), [28346, 7408]);
 });
 
 test("keeps the lockout-only price available when the catalogue price is missing", () => {
