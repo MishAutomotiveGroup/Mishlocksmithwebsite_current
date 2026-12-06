@@ -4,6 +4,7 @@ import { bookingBlocks, bookingHours, bookings, dispatchSettings } from "@/db/sc
 import { getAdminApiSession, requestIsSameOrigin } from "@/lib/admin-auth";
 import { DISPATCH_SETTINGS_ID, ensureDispatchSettings } from "@/lib/booking-availability-server";
 import { ukDateString, ukLocalToUtc } from "@/lib/booking-time";
+import { getClosedOverride, setClosedOverride } from "@/lib/call-availability-server";
 import { isFullLockoutPostcode, MAX_LOCKOUT_COVERAGE_MINUTES } from "@/lib/lockout-coverage";
 import { LOCKOUT_PRICING_FIELDS, LOCKOUT_PRICING_KEYS, type LockoutPricing } from "@/lib/lockout-pricing";
 import { normaliseUKPostcode } from "@/lib/travel-time-server";
@@ -12,18 +13,19 @@ export const dynamic = "force-dynamic";
 
 async function dashboard() {
   const db = getDb(); const settings = await ensureDispatchSettings(); const now = new Date();
-  const [hours, activeBookings, activeBlocks, blocks] = await Promise.all([
+  const [hours, activeBookings, activeBlocks, blocks, closedOverride] = await Promise.all([
     db.select().from(bookingHours).orderBy(asc(bookingHours.weekday)),
     db.select().from(bookings).where(and(ne(bookings.status, "cancelled"), lt(bookings.startsAt, now.toISOString()), gt(bookings.endsAt, now.toISOString()))),
     db.select().from(bookingBlocks).where(and(lt(bookingBlocks.startsAt, now.toISOString()), gt(bookingBlocks.endsAt, now.toISOString()))),
     db.select().from(bookingBlocks).orderBy(asc(bookingBlocks.startsAt)),
+    getClosedOverride(),
   ]);
   const date = ukDateString(now); const weekday = ukLocalToUtc(date, "12:00").getUTCDay();
   const schedule = hours.find((row) => row.weekday === weekday) ?? { weekday, enabled: weekday !== 0, opensAt: "10:00", closesAt: "22:00" };
   const operating = schedule.enabled && now >= ukLocalToUtc(date, schedule.opensAt) && now < ukLocalToUtc(date, schedule.closesAt);
   const activeBooking = activeBookings[0]; const appointmentAt = activeBooking ? new Date(activeBooking.appointmentAt ?? activeBooking.startsAt) : null;
-  const status = !operating ? "Closed" : activeBlocks.length ? "Unavailable" : activeBooking ? (appointmentAt && now >= appointmentAt ? "On job" : "Travelling to appointment") : "Available";
-  return { settings, hours, blocks, status };
+  const status = closedOverride || !operating ? "Closed" : activeBlocks.length ? "Unavailable" : activeBooking ? (appointmentAt && now >= appointmentAt ? "On job" : "Travelling to appointment") : "Available";
+  return { settings, hours, blocks, status, closedOverride };
 }
 
 export async function GET() {
@@ -36,6 +38,11 @@ export async function POST(request: Request) {
   const auth = await getAdminApiSession(); if (auth.response) return auth.response;
   try {
     const input = await request.json() as Record<string, unknown>; const db = getDb(); const now = new Date().toISOString();
+    if (input.action === "closed_override") {
+      if (typeof input.closed !== "boolean") throw new Error("Choose whether the close override is on or off.");
+      await setClosedOverride(input.closed);
+      return Response.json(await dashboard());
+    }
     if (input.action === "settings") {
       if (typeof input.operatingBasePostcode !== "string" || !isFullLockoutPostcode(input.operatingBasePostcode)) {
         throw new Error("Enter a full UK dispatch postcode.");

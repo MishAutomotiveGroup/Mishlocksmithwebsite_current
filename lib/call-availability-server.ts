@@ -1,10 +1,24 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { bookingHours } from "@/db/schema";
+import { bookingHours, callAvailabilitySettings } from "@/db/schema";
 import { ukDateString, ukLocalToUtc } from "@/lib/booking-time";
 import type { PublicCallAvailability } from "@/lib/call-availability";
 
 const weekdayNumbers: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+const CALL_SETTINGS_ID = "main";
+const CLOSED_OVERRIDE = "closed";
+
+export async function getClosedOverride() {
+  const [settings] = await getDb().select({ overrideMode: callAvailabilitySettings.overrideMode })
+    .from(callAvailabilitySettings).where(eq(callAvailabilitySettings.id, CALL_SETTINGS_ID));
+  return settings?.overrideMode === CLOSED_OVERRIDE;
+}
+
+export async function setClosedOverride(closed: boolean) {
+  const values = { overrideMode: closed ? CLOSED_OVERRIDE : "auto", updatedAt: new Date().toISOString() };
+  await getDb().insert(callAvailabilitySettings).values({ id: CALL_SETTINGS_ID, ...values })
+    .onConflictDoUpdate({ target: callAvailabilitySettings.id, set: values });
+}
 
 function clockMinutes(value: string) {
   const match = value.match(/^(\d{2}):(\d{2})$/);
@@ -24,6 +38,8 @@ function londonClock(date: Date) {
 }
 
 export async function getCallAvailability(at = new Date()): Promise<PublicCallAvailability> {
+  if (await getClosedOverride()) return { available: false, reason: "manual_closed", closesAt: null };
+
   const current = londonClock(at);
   const [hours] = await getDb().select().from(bookingHours).where(eq(bookingHours.weekday, current.weekday));
   const { enabled, opensAt, closesAt } = hours
