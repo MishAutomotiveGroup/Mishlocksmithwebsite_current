@@ -8,12 +8,32 @@ const source = readFileSync(new URL("../app/api/spare-key-quote/route.ts", impor
 const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
+const location = { placeId: "guildford-car-park", address: "Car Park, Guildford GU1 1AA", postcode: "GU1 1AA" };
+const sessionToken = "spare-key-session-token";
+const outsideArea = "Sorry, your location is outside our service area.";
+const specificLocationRequired = "Choose a specific UK address or place.";
 
-function loadQuoteRoute(sparePrice) {
+function loadQuoteRoute(sparePrice, covered = true) {
   const quotes = [];
+  const coverageChecks = [];
   const vehicle = { make: "Ford", model: "Fiesta", yearFrom: 2017, yearTo: 2023, generation: "Mk7" };
+  class LockoutCoverageError extends Error {
+    constructor(message, status) {
+      super(message);
+      this.status = status;
+    }
+  }
   const dependencies = {
     "@/lib/admin-auth": { requestIsSameOrigin: () => true },
+    "@/lib/lockout-coverage": { OUTSIDE_LOCKOUT_AREA: outsideArea },
+    "@/lib/lockout-coverage-server": {
+      LockoutCoverageError,
+      checkLockoutCoverage: async (placeId, token) => {
+        if (!placeId) throw new LockoutCoverageError(specificLocationRequired, 400);
+        coverageChecks.push({ placeId, token });
+        return covered ? { covered, location, driveSeconds: 1200 } : { covered };
+      },
+    },
     "@/lib/quote-reference-server": {
       createQuoteReference: async (quote) => {
         quotes.push(quote);
@@ -30,29 +50,42 @@ function loadQuoteRoute(sparePrice) {
   };
   const exports = {};
   vm.runInNewContext(compiled, { exports, require: (path) => dependencies[path], Response });
-  const quote = (hasWorkingKey, location = "GU1 1AA") => exports.POST(new Request("https://example.com/api/spare-key-quote", {
+  const quote = (hasWorkingKey, placeId = location.placeId) => exports.POST(new Request("https://example.com/api/spare-key-quote", {
     method: "POST",
-    body: JSON.stringify({ recordId: "fiesta", hasWorkingKey, location }),
+    body: JSON.stringify({ recordId: "fiesta", hasWorkingKey, placeId, sessionToken }),
   }));
-  return { quote, quotes };
+  return { quote, quotes, coverageChecks };
 }
 
 test("quotes the database price with a working key and adds £100 when all keys are lost", async () => {
-  const { quote, quotes } = loadQuoteRoute(12345);
+  const { quote, quotes, coverageChecks } = loadQuoteRoute(12345);
   const spare = await quote(true);
   const lost = await quote(false);
   assert.equal(spare.status, 201);
   assert.equal(lost.status, 201);
-  assert.deepEqual(await spare.json(), { pricePence: 12345, reference: "#1234" });
-  assert.deepEqual(await lost.json(), { pricePence: 22345, reference: "#1234" });
+  assert.deepEqual(await spare.json(), { pricePence: 12345, reference: "#1234", location: location.address });
+  assert.deepEqual(await lost.json(), { pricePence: 22345, reference: "#1234", location: location.address });
+  assert.deepEqual(coverageChecks, [
+    { placeId: location.placeId, token: sessionToken },
+    { placeId: location.placeId, token: sessionToken },
+  ]);
   assert.equal(quotes[0].serviceType, "spare_key");
   assert.equal(quotes[1].serviceType, "all_keys_lost");
 });
 
 test("requires a location before recording a quote", async () => {
   const { quote, quotes } = loadQuoteRoute(12345);
-  const response = await quote(true, "   ");
+  const response = await quote(true, "");
   assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: specificLocationRequired });
+  assert.equal(quotes.length, 0);
+});
+
+test("does not record a quote outside the travel-time coverage area", async () => {
+  const { quote, quotes } = loadQuoteRoute(12345, false);
+  const response = await quote(true);
+  assert.equal(response.status, 422);
+  assert.deepEqual(await response.json(), { error: outsideArea });
   assert.equal(quotes.length, 0);
 });
 

@@ -4,9 +4,11 @@ import { Check, Loader2, MessageCircle, Phone, Search } from "lucide-react";
 import { siteContent } from "@/content/siteContent";
 import { trackCallClick, trackWhatsAppClick } from "@/lib/analytics";
 import { InstantQuoteCard, VehicleEntryToggle } from "@/components/booking/InstantQuoteForm";
+import LockoutLocationField from "@/components/booking/LockoutLocationField";
 import SearchableSelect from "@/components/vehicle-search/SearchableSelect";
 import ClosedQuoteNotice from "@/components/contact/ClosedQuoteNotice";
 import { CallLink, useCallAvailability } from "@/components/contact/CallAvailability";
+import type { LockoutPlaceSelection } from "@/lib/lockout-coverage";
 import { formatLockoutPrice } from "@/lib/lockout-pricing";
 type VehicleRecordOption = {
   id: string;
@@ -16,7 +18,7 @@ type VehicleRecordOption = {
   yearTo: number | null;
   generation: string;
 };
-type QuoteResult = { pricePence: number | null; reference: string };
+type QuoteResult = { pricePence: number | null; reference: string; location: string };
 type RegistrationVehicle = {
   registration: string;
   make: string;
@@ -67,7 +69,8 @@ export default function VehicleQuoteSearch() {
   const [registrationCandidateIds, setRegistrationCandidateIds] = useState<string[] | null>(null);
   const [workingKey, setWorkingKey] = useState<"" | "yes" | "no">("");
   const [quoteResult, setQuoteResult] = useState<QuoteResult | null>(null);
-  const [location, setLocation] = useState("");
+  const [locationInput, setLocationInput] = useState("");
+  const [place, setPlace] = useState<LockoutPlaceSelection | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -130,7 +133,7 @@ export default function VehicleQuoteSearch() {
   );
   const selectedRecord = records.find((record) => record.id === recordId) ?? null;
   const showWorkingKeyQuestion = Boolean(selectedRecord) && (searchMode === "manual" || registrationConfirmed === true);
-  const canQuote = showWorkingKeyQuestion && Boolean(workingKey && location.trim());
+  const canQuote = showWorkingKeyQuestion && Boolean(workingKey && place);
   const serviceLabel = workingKey === "yes" ? "Spare car key" : "All keys lost";
   const vehicleLabel = selectedRecord
     ? [selectedRecord.make, selectedRecord.model, generationLabel(selectedRecord)].join(" ")
@@ -140,7 +143,7 @@ export default function VehicleQuoteSearch() {
     "Hi, I'd like to discuss my car key quote.",
     "Vehicle: " + vehicleLabel + (searchMode === "registration" && registration ? " (" + registration + ")" : ""),
     "Service: " + serviceLabel,
-    "Location: " + location.trim(),
+    "Location: " + quoteResult.location,
     "Price: " + (quotedPrice ?? "To be confirmed"),
     "Reference: " + quoteResult.reference,
   ].join("\n") : "";
@@ -172,14 +175,16 @@ export default function VehicleQuoteSearch() {
     resetResult();
   }
   async function calculateQuote() {
-    if (!canQuote || loading || quoteResult) return;
+    if (!canQuote || !place || loading || quoteResult) return;
     setLoading(true);
     resetResult();
+    const { placeId, sessionToken } = place;
+    setPlace({ ...place, sessionToken: "" });
     try {
       const response = await fetch("/api/spare-key-quote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recordId, hasWorkingKey: workingKey === "yes", location: location.trim() }),
+        body: JSON.stringify({ recordId, hasWorkingKey: workingKey === "yes", placeId, sessionToken }),
       });
       const result = (await response.json()) as QuoteResult & {
         error?: string;
@@ -264,7 +269,7 @@ export default function VehicleQuoteSearch() {
       theme="dark"
       service="Spare car key"
       headingId="spare-key-quote-heading"
-      description="Choose your vehicle, tell us if you have a working key, then enter its location to get a quote."
+      description="Choose your vehicle, tell us if you have a working key, then select its location to get a quote."
       testId="vehicle-quote-search"
     >
       {optionsLoading ? (
@@ -525,24 +530,23 @@ export default function VehicleQuoteSearch() {
             </fieldset>
           )}
           {showWorkingKeyQuestion && workingKey && (
-            <div>
-              <label htmlFor="spare-key-location" className="block text-sm font-bold">
-                Where is the vehicle?
-              </label>
-              <input
-                id="spare-key-location"
-                value={location}
-                onChange={(event) => {
-                  setLocation(event.target.value);
-                  resetResult();
-                }}
-                disabled={loading}
-                required
-                maxLength={200}
-                placeholder="Enter an address or postcode"
-                className="mt-2 h-11 w-full rounded-xl border border-slate-600 bg-slate-950 px-3 text-white placeholder:text-slate-400 focus-visible:outline-2 focus-visible:outline-blue-400 disabled:opacity-60"
-              />
-            </div>
+            <LockoutLocationField
+              theme="dark"
+              value={locationInput}
+              busy={loading}
+              disabled={loading}
+              confirmed={Boolean(place)}
+              onChange={(value) => {
+                setLocationInput(value);
+                setPlace(null);
+                resetResult();
+              }}
+              onSelect={(selection) => {
+                setLocationInput(selection.description);
+                setPlace(selection);
+                resetResult();
+              }}
+            />
           )}
           {!quoteResult && (
             <button
@@ -551,7 +555,7 @@ export default function VehicleQuoteSearch() {
               className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 font-extrabold text-white hover:bg-blue-500 disabled:opacity-50"
             >
               {loading && <Loader2 size={17} aria-hidden="true" className="animate-spin" />}
-              {loading ? "Calculating your quote?" : "Calculate quote"}
+              {loading ? "Checking coverage and price…" : "Calculate quote"}
             </button>
           )}
         </form>
@@ -565,7 +569,7 @@ export default function VehicleQuoteSearch() {
         <div className="mt-4 space-y-4 rounded-xl border border-blue-800 bg-slate-950 p-4 text-slate-100">
           <div role="status" className="space-y-1">
             <p className="text-sm font-semibold">{vehicleLabel}</p>
-            <p className="text-sm text-slate-300">{location.trim()}</p>
+            <p className="text-sm text-slate-300">{quoteResult.location}</p>
             <dl className="pt-2">
               <dt className="text-sm font-bold text-blue-300">{serviceLabel}</dt>
               <dd className={quotedPrice ? "text-3xl font-black text-blue-300" : "text-sm text-slate-300"}>
