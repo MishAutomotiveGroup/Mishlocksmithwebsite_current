@@ -196,7 +196,7 @@ export default function VehicleLockoutPage() {
 
       <section
         aria-label="Vehicle entry photos"
-        className="bg-[#F4F6F8] px-4 pb-8 pt-16 lg:bg-[#171C22] lg:pb-10 lg:pt-24"
+        className="bg-gray-300 px-4 pb-8 pt-16 lg:bg-[#171C22] lg:pb-10 lg:pt-24"
         data-testid="section-photo-collage"
       >
         <div className="mx-auto lg:w-[70%]">
