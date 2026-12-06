@@ -10,6 +10,9 @@ import {
   fetchLockoutCoverage, LOCKOUT_COVERAGE_UNAVAILABLE, OUTSIDE_LOCKOUT_AREA,
   type LockoutPlaceSelection, type LockoutQuoteLocation,
 } from "@/lib/lockout-coverage";
+import {
+  formatLockoutPrice, LOCKOUT_SERVICE_LABELS, type LockoutKeySituation, type LockoutQuotePrice,
+} from "@/lib/lockout-pricing";
 
 type Vehicle = {
   id: string;
@@ -25,13 +28,16 @@ type RegVehicle = {
   model: string;
   year: number | null;
 };
-type Quote = { pricePence: number; reference: string; location: string };
+type Quote = { prices: LockoutQuotePrice[]; reference: string; location: string };
 
 const quoteCardClass = "rounded-xl border border-blue-200 bg-blue-50 p-4";
 const registrationNotFoundMessage = "Registration cannot be found, double check and try again";
 const registrationFallbackMessage = "Sorry, the registration search isn't working at the moment, please fill in your car details manually.";
 const rejectedVehicleMessage = "Please enter your vehicle details manually instead.";
-const keySituations = ["Locked inside", "Lost"] as const;
+const keySituations = [
+  { value: "locked_inside", label: "Locked inside" },
+  { value: "lost", label: "Lost" },
+] as const;
 
 function LoadingResult({ label }: { label: string }) {
   return (
@@ -57,7 +63,7 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
   const [vehicle, setVehicle] = useState<RegVehicle | null>(null);
   const [vehicleYear, setVehicleYear] = useState("");
   const [vehicleConfirmed, setVehicleConfirmed] = useState(false);
-  const [keySituation, setKeySituation] = useState<(typeof keySituations)[number] | null>(null);
+  const [keySituation, setKeySituation] = useState<LockoutKeySituation | null>(null);
   const [locationInput, setLocationInput] = useState("");
   const [location, setLocation] = useState<LockoutQuoteLocation | null>(null);
   const [locationLoading, setLocationLoading] = useState(false);
@@ -107,17 +113,15 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
   const confirmedVehicle = vehicleReady ? selectedVehicle : null;
   const vehicleLabel = confirmedVehicle ? `${year} ${confirmedVehicle.make} ${confirmedVehicle.model}` : "";
   const canQuote = Boolean(keySituation) && vehicleReady && !locationLoading && Boolean(location);
-  const formattedPrice = quote ? new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: "GBP",
-    minimumFractionDigits: quote.pricePence % 100 === 0 ? 0 : 2,
-  }).format(quote.pricePence / 100) : "";
+  const hasQuotedPrice = quote?.prices.some(({ pricePence }) => pricePence !== null);
   const whatsappMessage = quote ? [
-    "Hi, I'd like to confirm my vehicle lockout booking.",
+    "Hi, I'd like to discuss my vehicle lockout quote.",
     `Vehicle: ${vehicleLabel}${mode === "registration" && registration ? ` (${registration})` : ""}`,
-    `Situation: ${keySituation ?? ""}`,
+    `Situation: ${keySituations.find(({ value }) => value === keySituation)?.label ?? ""}`,
     `Location: ${quote.location}`,
-    `Quoted price: ${formattedPrice}`,
+    ...quote.prices.map(({ service, pricePence }) =>
+      `${LOCKOUT_SERVICE_LABELS[service]}: ${pricePence === null ? "Price to be confirmed" : formatLockoutPrice(pricePence)}`,
+    ),
     `Reference: ${quote.reference}`,
   ].join("\n") : "";
 
@@ -233,7 +237,9 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
           model: confirmedVehicle.model,
           year,
           generation: mode === "manual" ? selectedRecord?.generation : "",
+          recordId: mode === "manual" ? selectedRecord?.id : undefined,
           placeId: location.placeId,
+          keySituation,
         }),
       });
       const body = await response.json() as Quote | { error: string };
@@ -481,19 +487,22 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
             <fieldset>
               <legend className="text-sm font-bold">Are the keys locked inside the vehicle or lost?</legend>
               <div className="mt-2 grid grid-cols-2 gap-2">
-                {keySituations.map((option) => (
-                  <label key={option} className="cursor-pointer">
+                {keySituations.map(({ value, label }) => (
+                  <label key={value} className="cursor-pointer">
                     <input
                       type="radio"
                       name="key-situation"
-                      value={option}
-                      checked={keySituation === option}
-                      onChange={() => setKeySituation(option)}
+                      value={value}
+                      checked={keySituation === value}
+                      onChange={() => {
+                        setKeySituation(value);
+                        resetQuote();
+                      }}
                       required
                       className="peer sr-only"
                     />
                     <span className="flex min-h-11 items-center justify-center rounded-xl border border-slate-300 px-3 py-2 text-center text-sm font-bold hover:bg-slate-50 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-800 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-600">
-                      {option}
+                      {label}
                     </span>
                   </label>
                 ))}
@@ -529,21 +538,30 @@ export default function VehicleLockoutQuote({ ref }: { ref?: Ref<VehicleLockoutQ
             <LoadingResult label="Calculating your quote" />
           ) : quote ? (
             <div className={quoteCardClass + " space-y-4"}>
-              <div role="status">
-                <h3 className="text-sm font-bold text-blue-700">All inclusive price</h3>
-                <p className="text-3xl font-black text-[#1677FF]">{formattedPrice}</p>
-                <p className="mt-2 text-sm">Vehicle lockout of a {vehicleLabel}</p>
-                <p className="text-sm"><strong>Call out charge:</strong> Included</p>
-                <p className="mt-1 text-xs text-slate-600">Price for the earliest available appointment.</p>
+              <div role="status" className="space-y-3">
+                <p className="text-sm font-semibold">{vehicleLabel}</p>
+                <dl className="divide-y divide-blue-200">
+                  {quote.prices.map(({ service, pricePence }) => (
+                    <div key={service} className="py-3 first:pt-0 last:pb-0">
+                      <dt className="text-sm font-bold text-blue-700">{LOCKOUT_SERVICE_LABELS[service]}</dt>
+                      <dd className={pricePence === null ? "mt-1 text-sm text-slate-700" : "text-3xl font-black text-[#1677FF]"}>
+                        {pricePence === null
+                          ? "Choose your vehicle generation manually or call us to confirm the key price."
+                          : formatLockoutPrice(pricePence)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                {hasQuotedPrice ? <p className="text-sm">Call-out included.</p> : null}
               </div>
               <div className="space-y-2 border-t border-blue-200 pt-4">
-                <p className="text-sm font-semibold">Please call to confirm your booking. Have your reference number ready.</p>
+                <p className="text-sm font-semibold">Have your reference number ready when you call.</p>
                 <a
                   href={`tel:${siteContent.business.phoneE164}`}
                   onClick={() => trackCallClick("lockout-quote")}
                   className="lockout-quote-call-action flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1677FF] px-4 font-bold text-white hover:bg-[#0D63DA]"
                 >
-                  <Phone size={17} aria-hidden="true" /> Call to confirm
+                  <Phone size={17} aria-hidden="true" /> {hasQuotedPrice ? "Call to confirm" : "Call for a quote"}
                 </a>
                 <p className="text-center text-sm">Reference number <strong className="ml-1 text-lg">{quote.reference}</strong></p>
               </div>

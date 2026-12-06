@@ -13,6 +13,7 @@ import { addBusinessDays, ukDateString, ukLocalToUtc } from "@/lib/booking-time"
 import { normaliseUKPostcode, travelMinutesBetweenPostcodes } from "@/lib/travel-time-server";
 import { checkPostcodeServiceArea } from "@/lib/postcode-server";
 import { jobCapability } from "@/lib/equipment-capability";
+import { LOCKOUT_PRICING, lockoutPricePence } from "@/lib/lockout-pricing";
 
 export const BOOKING_INTERVAL_MINUTES = 15;
 export const DEFAULT_BOOKING_BUFFER_MINUTES = 15;
@@ -132,7 +133,7 @@ export async function calculateBookingAvailability(recordId: string, keyType: Bo
   const stockById = new Map(stockRows.map((item) => [item.id, item]));
   const supplierById = new Map(supplierRows.map((supplier) => [supplier.id, supplier]));
   const deliveryContext = { shippingMethods: shippingRows, supplierShippingMethods: supplierShippingRows, stockItemSuppliers: stockSupplierRows, universalOptions };
-  const option = isLockout ? { canSupply:true, name:"Vehicle lockout", pricePence:9000, jobMinutes:45, selectedStockItemId:null, deliveryArrivalTime:null, effectiveDeliveryDays:0, stockConfigured:true, stockLeadReady:true, allComponentsInStock:true } : bookingOption(record!, keyType, stockById, supplierById, deliveryContext, now);
+  const option = isLockout ? { canSupply:true, name:"Vehicle lockout", pricePence:LOCKOUT_PRICING.basePence, jobMinutes:45, selectedStockItemId:null, deliveryArrivalTime:null, effectiveDeliveryDays:0, stockConfigured:true, stockLeadReady:true, allComponentsInStock:true } : bookingOption(record!, keyType, stockById, supplierById, deliveryContext, now);
   const capability = isLockout ? { compatible:true, effectiveDeliveryDays:0, deliveryTime:null, allRequiredItemsInStock:true } : jobCapability(record!.id, serviceType, record!.powerSupplyRequirement, equipmentConfigs, equipmentRequirements, stockById, pinSupplierRequirements, supplierById, deliveryContext, now);
   if (!capability.compatible || !option.canSupply || !option.stockConfigured || !option.stockLeadReady || option.pricePence === null || option.effectiveDeliveryDays === null || (option.effectiveDeliveryDays > 0 && !option.deliveryArrivalTime) || !option.jobMinutes) {
     return { bookable: false as const, slots: [] as AvailabilitySlot[], candidateAssessment: null };
@@ -162,6 +163,7 @@ export async function calculateBookingAvailability(recordId: string, keyType: Bo
     Promise.all([...new Set(busyBookings.map((item) => item.vehiclePostcode).filter(Boolean))].map(async (destination) => ({ destination, minutes: await travelMinutesBetweenPostcodes(postcode, destination) }))),
   ]);
   const travelToCustomer = new Map(originTravelRows.map((row) => [row.origin, row.minutes]));
+  const pricePence = isLockout ? lockoutPricePence(travelToCustomer.get(basePostcode)! * 60, now) : option.pricePence;
   const travelFromCustomer = new Map(onwardTravelRows.map((row) => [row.destination, row.minutes]));
   const bufferMinutes = Math.max(0, Math.min(120, settings.defaultBufferMinutes));
   const materialCollectionAtBase = !allRequiredItemsInStock && deliveryReadyAt > now;
@@ -194,10 +196,6 @@ export async function calculateBookingAvailability(recordId: string, keyType: Bo
       const onward = next.vehiclePostcode ? (travelFromCustomer.get(next.vehiclePostcode) ?? 0) : 0;
       if (blockEndsAt.getTime() + (bufferMinutes + onward) * 60_000 > nextStartsAt.getTime()) reasons.push(`The job would not leave enough time to reach ${next.customerName}’s next appointment.`);
     }
-    const londonClock=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(appointmentAt);
-    const clockPart=(type:string)=>Number(londonClock.find((part)=>part.type===type)?.value??0);
-    const afterNine=clockPart("hour")>21||(clockPart("hour")===21&&clockPart("minute")>0);
-    const pricePence=isLockout?9000+(travelMinutes>30?1000:0)+(afterNine?1000:0):option.pricePence!;
     return { valid: reasons.length === 0, reasons, slot: { startsAt: appointmentAt.toISOString(), blockStartsAt: blockStartsAt.toISOString(), blockEndsAt: blockEndsAt.toISOString(), travelMinutes, anchorType: anchor.type, label: formatSlot(appointmentAt), pricePence } };
   }
 

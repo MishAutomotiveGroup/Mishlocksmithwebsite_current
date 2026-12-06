@@ -29,13 +29,16 @@ export async function createQuoteReference(quote: Omit<typeof quoteSearches.$inf
   });
 }
 
-export function createLockoutReference(vehicle: { make: string; model: string; year: number; generation: string }) {
+export function createLockoutReference(
+  vehicle: { make: string; model: string; year: number; generation: string },
+  details?: { hasWorkingKey: boolean; resultStatus: "matched" | "manual_check" },
+) {
   return createQuoteReference({
     ...vehicle,
     generation: vehicle.generation || null,
     serviceType: "vehicle_lockout",
-    hasWorkingKey: false,
-    resultStatus: "matched",
+    hasWorkingKey: details?.hasWorkingKey ?? false,
+    resultStatus: details?.resultStatus ?? "matched",
     sourcePage: "vehicle-lockout",
   });
 }

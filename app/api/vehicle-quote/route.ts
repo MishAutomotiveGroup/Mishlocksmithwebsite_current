@@ -1,7 +1,7 @@
 import { getDb } from "@/db";
 import { keyRecordEquipmentConfigs, keyRecordEquipmentRequirements, keyRecordPinSupplierRequirements, keyRecordUniversalOptions, keyRecords, shippingMethods, stockItems, stockItemSuppliers, suppliers, supplierShippingMethods, type KeyRecord } from "@/db/schema";
 import { automatedPricesForVehicle, type AutomatedPricingService } from "@/lib/automated-pricing";
-import { findVehicleCatalogueOption, type VehicleCatalogueOption } from "@/lib/vehicle-catalogue";
+import { findVehicleCatalogueOption, normaliseVehicleMake, normaliseVehicleName, type VehicleCatalogueOption } from "@/lib/vehicle-catalogue";
 import { bookingOption, supplierLeadLabel, type DeliveryContext } from "@/lib/booking-options";
 import { jobCapability, type JobCapability } from "@/lib/equipment-capability";
 import { ensurePowerSupplyStockItem } from "@/lib/stock-server";
@@ -203,37 +203,16 @@ async function recordSearch(vehicle: VehicleCatalogueOption, input: {
   });
 }
 
-function normalise(value: string) {
-  return value
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/\bmark\b/g, "mk")
-    .replace(/\bmk\s*iv\b/g, "mk4")
-    .replace(/\bmk\s*iii\b/g, "mk3")
-    .replace(/\bmk\s*ii\b/g, "mk2")
-    .replace(/\bmk\s*i\b/g, "mk1")
-    .replace(/[^a-z0-9]+/g, "");
-}
-
-function normaliseMake(value: string) {
-  const normalised = normalise(value);
-  if (normalised === "opel" || normalised === "vauxhall") return "vauxhall";
-  if (normalised === "kgm" || normalised === "ssangyong") return "kgm";
-  if (normalised === "ds" || normalised === "dsautomobiles") return "ds";
-  return normalised;
-}
-
 function sameYearRange(record: KeyRecord, vehicle: VehicleCatalogueOption) {
   return record.yearFrom === vehicle.yearFrom && (record.yearTo ?? 2026) === vehicle.yearTo;
 }
 
 function matchingKeyRecords(records: KeyRecord[], vehicle: VehicleCatalogueOption) {
   return records.filter((record) => (
-    normaliseMake(record.make) === normaliseMake(vehicle.make)
-    && normalise(record.model) === normalise(vehicle.model)
+    normaliseVehicleMake(record.make) === normaliseVehicleMake(vehicle.make)
+    && normaliseVehicleName(record.model) === normaliseVehicleName(vehicle.model)
     && (
-      normalise(record.generation) === normalise(vehicle.generation)
+      normaliseVehicleName(record.generation) === normaliseVehicleName(vehicle.generation)
       || sameYearRange(record, vehicle)
     )
   ));

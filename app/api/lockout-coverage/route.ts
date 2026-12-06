@@ -12,7 +12,8 @@ export async function POST(request: Request) {
     : undefined;
   try {
     const result = await checkLockoutCoverage(body?.placeId, sessionToken);
-    return Response.json(result, { headers: { "Cache-Control": "private, no-store" } });
+    const coverage = result.covered ? { covered: true, location: result.location } : result;
+    return Response.json(coverage, { headers: { "Cache-Control": "private, no-store" } });
   } catch (cause) {
     if (cause instanceof LockoutCoverageError) return Response.json({ error: cause.message }, { status: cause.status });
     return Response.json({ error: LOCKOUT_COVERAGE_UNAVAILABLE }, { status: 502 });

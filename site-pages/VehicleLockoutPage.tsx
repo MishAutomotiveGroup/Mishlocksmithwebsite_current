@@ -36,7 +36,7 @@ const pageFaqs = [
   },
   {
     q: "How much does vehicle entry cost?",
-    a: "The price depends on your vehicle, location and situation. We confirm a clear quote before dispatch — no surprises.",
+    a: "The lockout-only price depends on the drive from dispatch and the time you enquire. If you also need a key, the total includes the price of a key for your vehicle.",
   },
   {
     q: "Which areas do you cover?",

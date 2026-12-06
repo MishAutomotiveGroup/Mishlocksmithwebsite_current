@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import vm from "node:vm";
+import ts from "typescript";
+
+function loadPricingModule(name, dependencies = {}) {
+  const source = readFileSync(new URL(`../lib/${name}.ts`, import.meta.url), "utf8");
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const exports = {};
+  vm.runInNewContext(compiled, { exports, require: (path) => dependencies[path] });
+  return exports;
+}
+
+const { lockoutPricePence, lockoutQuotePrices } = loadPricingModule("lockout-pricing", {
+  "./booking-time": loadPricingModule("booking-time"),
+});
+
+test("applies the travel surcharge only above 30 minutes", () => {
+  const daytime = new Date("2026-12-06T12:00:00Z");
+  assert.equal(lockoutPricePence(1800, daytime), 9000);
+  assert.equal(lockoutPricePence(1800.1, daytime), 10000);
+});
+
+test("uses the enquiry time in London in both winter and summer", () => {
+  assert.equal(lockoutPricePence(1800, new Date("2026-12-06T20:00:00Z")), 9000);
+  assert.equal(lockoutPricePence(1800, new Date("2026-12-06T20:00:01Z")), 10000);
+  assert.equal(lockoutPricePence(1801, new Date("2026-06-06T19:00:01Z")), 11000);
+  assert.equal(lockoutPricePence(1800, new Date("2026-06-06T23:00:00Z")), 9000);
+});
+
+test("returns the two locked-inside prices in order and one all-keys-lost price", () => {
+  const lockedInside = lockoutQuotePrices("locked_inside", 11000, 12345);
+  assert.deepEqual(Array.from(lockedInside, (entry) => entry.service), ["lockout", "spare_key"]);
+  assert.deepEqual(Array.from(lockedInside, (entry) => entry.pricePence), [11000, 17845]);
+
+  const lost = lockoutQuotePrices("lost", 11000, 12345);
+  assert.deepEqual(Array.from(lost, (entry) => entry.service), ["all_keys_lost"]);
+  assert.deepEqual(Array.from(lost, (entry) => entry.pricePence), [28345]);
+});
+
+test("keeps the lockout-only price available when the catalogue price is missing", () => {
+  assert.deepEqual(Array.from(lockoutQuotePrices("locked_inside", 9000, null), (entry) => entry.pricePence), [9000, null]);
+  assert.deepEqual(Array.from(lockoutQuotePrices("lost", 9000, null), (entry) => entry.pricePence), [null]);
+});

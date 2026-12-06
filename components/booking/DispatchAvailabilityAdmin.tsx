@@ -5,6 +5,7 @@ import { Loader2, MapPin } from "lucide-react";
 import AdminHeader from "@/components/key-database/AdminHeader";
 import BookingBlockForm, { type BookingBlock } from "@/components/booking/BookingBlockForm";
 import { MAX_LOCKOUT_COVERAGE_MINUTES } from "@/lib/lockout-coverage";
+import { formatLockoutPrice, LOCKOUT_PRICING, LOCKOUT_SERVICE_LABELS } from "@/lib/lockout-pricing";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DEFAULT_HOURS = DAYS.map((_, weekday) => ({ weekday, enabled: weekday !== 0, opensAt: "10:00", closesAt: "22:00" }));
@@ -116,6 +117,39 @@ export default function DispatchAvailabilityAdmin({ adminName }: { adminName: st
             <button type="submit" className="mt-5 min-h-11 w-full rounded-xl bg-[#1677FF] px-4 font-bold text-white">Save routing settings</button>
           </fieldset>
         </form>
+        <section className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="lockout-pricing-heading">
+          <div className="border-l-4 border-l-[#1677FF] pl-4">
+            <h2 id="lockout-pricing-heading" className="text-lg font-extrabold">Lockout quote pricing</h2>
+            <p className="mt-1 text-sm text-slate-600">Based on the drive from the dispatch postcode and the time of enquiry.</p>
+          </div>
+          <dl className="mt-4 divide-y divide-slate-200 text-sm">
+            <div className="flex justify-between gap-4 py-3">
+              <dt>Base lockout price</dt>
+              <dd className="shrink-0 font-bold">{formatLockoutPrice(LOCKOUT_PRICING.basePence)}</dd>
+            </div>
+            <div className="flex justify-between gap-4 py-3">
+              <dt>Drive over {LOCKOUT_PRICING.travelThresholdMinutes} minutes</dt>
+              <dd className="shrink-0 font-bold">+{formatLockoutPrice(LOCKOUT_PRICING.travelSurchargePence)}</dd>
+            </div>
+            <div className="flex justify-between gap-4 py-3">
+              <dt>Enquiry after {LOCKOUT_PRICING.eveningThreshold} UK time</dt>
+              <dd className="shrink-0 font-bold">+{formatLockoutPrice(LOCKOUT_PRICING.eveningSurchargePence)}</dd>
+            </div>
+            <div className="py-3">
+              <dt className="font-bold">Keys locked inside</dt>
+              <dd className="mt-1 text-slate-600">
+                Show {LOCKOUT_SERVICE_LABELS.lockout.toLowerCase()} first, then {LOCKOUT_SERVICE_LABELS.spare_key.toLowerCase()}
+                {" at the catalogue spare-key price plus "}{LOCKOUT_PRICING.spareKeyLockoutShare * 100}% of the lockout price.
+              </dd>
+            </div>
+            <div className="py-3">
+              <dt className="font-bold">{LOCKOUT_SERVICE_LABELS.all_keys_lost}</dt>
+              <dd className="mt-1 text-slate-600">
+                Show one price using the catalogue spare-key price plus the full lockout price and {formatLockoutPrice(LOCKOUT_PRICING.allKeysLostSurchargePence)}.
+              </dd>
+            </div>
+          </dl>
+        </section>
         <section className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm sm:p-6"><div className="border-l-4 border-l-[#1677FF] pl-4"><h2 className="text-lg font-extrabold">Operating hours</h2><p className="mt-1 text-sm text-slate-600">Availability is generated only inside these windows.</p></div><div className="mt-5 grid gap-3 sm:grid-cols-2">{hours.map((row) => <div key={row.weekday} className="rounded-xl border border-slate-200 p-3"><div className="flex items-center justify-between"><span className="text-sm font-bold">{DAYS[row.weekday]}</span><input type="checkbox" role="switch" checked={row.enabled} onChange={(event) => setHours((current) => current.map((item) => item.weekday === row.weekday ? { ...item, enabled: event.target.checked } : item))} aria-label={`${DAYS[row.weekday]} operating`} className="h-5 w-5 accent-[#1677FF]"/></div>{row.enabled ? <div className="mt-3 grid grid-cols-2 gap-2"><input aria-label={`${DAYS[row.weekday]} opening time`} type="time" value={row.opensAt} onChange={(event) => setHours((current) => current.map((item) => item.weekday === row.weekday ? { ...item, opensAt: event.target.value } : item))} className="h-10 min-w-0 rounded-lg border px-2"/><input aria-label={`${DAYS[row.weekday]} closing time`} type="time" value={row.closesAt} onChange={(event) => setHours((current) => current.map((item) => item.weekday === row.weekday ? { ...item, closesAt: event.target.value } : item))} className="h-10 min-w-0 rounded-lg border px-2"/></div> : null}</div>)}</div><button disabled={saving} onClick={() => void save({ action: "hours", hours }, "Operating hours saved.")} className="mt-5 min-h-11 w-full rounded-xl bg-[#171C22] px-4 font-bold text-white">Save operating hours</button></section>
         <BookingBlockForm onSave={saveBlock} saving={saving} blocks={view.blocks ?? []} onDelete={(id) => void deleteBlock(id)}/></div>
       <aside className="space-y-4"><section className="rounded-2xl border border-slate-300 bg-[#111820] p-5 text-white shadow-sm"><p className="text-xs font-bold uppercase tracking-[0.14em] text-[#70adff]">Current status</p><p className="mt-2 text-2xl font-extrabold">{view.status}</p><div className="mt-5 border-t border-white/15 pt-4"><p className="text-xs font-bold text-slate-400">CURRENT LOCATION ANCHOR</p><p className="mt-2 flex items-center gap-2 break-words font-bold"><MapPin className="h-4 w-4 shrink-0 text-[#70adff]"/>{view.detectedLocation}</p></div><div className="mt-4 border-t border-white/15 pt-4"><p className="text-xs font-bold text-slate-400">LIVE LOCATION</p><p className="mt-2 text-sm font-semibold">{view.settings.livePostcode ?? "No location recorded"}</p><p className="mt-1 text-xs text-slate-400">{view.settings.liveLocationUpdatedAt ? `Updated ${new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", dateStyle: "medium", timeStyle: "short" }).format(new Date(view.settings.liveLocationUpdatedAt))}` : "Enable tracking during operating hours to begin."}</p></div></section>{locationError ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">{locationError}</p> : null}<section className="rounded-2xl border border-slate-200 bg-white p-5 text-sm leading-6 text-slate-600"><h2 className="font-extrabold text-slate-950">Anchor priority</h2><ol className="mt-3 list-decimal space-y-2 pl-5"><li>Operating base after closing or unavailable periods.</li><li>Previous appointment while its calendar location is predictive.</li><li>Fresh live location during open hours when the calendar no longer explains where you are.</li></ol><p className="mt-3 border-t pt-3">Return travel to base is never blocked, allowing jobs to chain directly.</p></section></aside>

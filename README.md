@@ -64,8 +64,9 @@ Preview coverage with `node --experimental-strip-types scripts/seed-spare-key-gu
 To load missing prices into the website database, use
 `node --experimental-strip-types --env-file=.env.migration.local scripts/seed-spare-key-guide.mjs --apply`.
 Use `--verify` with the same environment to check coverage. Rerunning the
-import preserves existing prices. The public quote flow currently uses its
-existing pricing rules.
+import preserves existing prices. The lockout quote uses these guide prices for
+the spare-key bundle and all-keys-lost total. The standalone spare-key quote
+uses its existing pricing rules.
 
 ## Workspace Auth Headers
 

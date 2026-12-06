@@ -5,6 +5,7 @@ import type { BookableKeyType } from "@/lib/booking-options";
 import { requestIsSameOrigin } from "@/lib/admin-auth";
 import { OUTSIDE_LOCKOUT_AREA } from "@/lib/lockout-coverage";
 import { checkLockoutCoverage, LockoutCoverageError } from "@/lib/lockout-coverage-server";
+import { lockoutPricePence } from "@/lib/lockout-pricing";
 import { createLockoutReference } from "@/lib/quote-reference-server";
 import { reserveStockForBooking, restoreCancelledBookingStock } from "@/lib/stock-server";
 import { eq, like } from "drizzle-orm";
@@ -71,6 +72,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const enquiredAt = new Date();
   if (!requestIsSameOrigin(request)) return Response.json({ error: "Invalid request." }, { status: 403 });
   try {
     const input = await request.json() as Record<string, unknown>;
@@ -121,7 +123,7 @@ export async function POST(request: Request) {
       keyRecordId: lockout?null:availability.record.id,
       keyType:lockout?"lockout":keyType,
       keyName: lockout?"Vehicle lockout":availability.option.name,
-      totalPricePence: lockout?chosenSlot.pricePence??9000:availability.option.pricePence!,
+      totalPricePence: coverage?.covered ? lockoutPricePence(coverage.driveSeconds, enquiredAt) : availability.option.pricePence!,
       depositPence: 0,
       travelMinutes: chosenSlot.travelMinutes,
       jobMinutes: availability.jobMinutes,
