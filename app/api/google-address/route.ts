@@ -15,6 +15,8 @@ type GoogleSuggestion = {
     text?: { text?: string };
   };
 };
+
+const NAMED_PLACE_TYPES = new Set(["establishment", "point_of_interest", "parking"]);
 function sessionTokenIsValid(value: unknown): value is string {
   return typeof value === "string" && /^[A-Za-z0-9-]{16,128}$/.test(value);
 }
@@ -60,7 +62,7 @@ export async function POST(request: Request) {
               "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text,suggestions.placePrediction.types",
           },
           body: JSON.stringify({
-            input: postcodeSearch?.postcode ?? input,
+            input: postcodeSearch && !postcodeSearch.terms.length ? postcodeSearch.postcode : input,
             includedRegionCodes: ["gb"],
             languageCode: "en-GB",
             locationBias: LOCKOUT_SEARCH_BIAS,
@@ -68,26 +70,34 @@ export async function POST(request: Request) {
           }),
           signal: AbortSignal.timeout(8_000),
         },
-      );
-      if (!response.ok) {
+      ).catch(() => null);
+      const addresses = await numberedAddresses;
+      if (!response?.ok && !addresses.length) {
         return Response.json(
           { error: "Google address suggestions are temporarily unavailable." },
           { status: 502 },
         );
       }
-      const result = (await response.json()) as {
+      const result = (response?.ok ? await response.json() : {}) as {
         suggestions?: GoogleSuggestion[];
       };
       const suggestions = (result.suggestions ?? []).flatMap((suggestion) => {
         const prediction = suggestion.placePrediction;
         if (!prediction?.placeId || !prediction.text?.text) return [];
         const types = prediction.types ?? [];
-        if (postcodeSearch && !types.includes("postal_code")) return [];
+        if (postcodeSearch) {
+          if (!postcodeSearch.terms.length && !types.includes("postal_code")) return [];
+          if (postcodeSearch.terms.length) {
+            if (addresses.length || !types.some((type) => NAMED_PLACE_TYPES.has(type))) return [];
+            const predictedPostcode = parsePostcodeSearch(prediction.text.text)?.postcode;
+            if (predictedPostcode && predictedPostcode !== postcodeSearch.postcode) return [];
+          }
+        }
         return [{ placeId: prediction.placeId, description: prediction.text.text, types }];
       });
-      const places = [...await numberedAddresses, ...suggestions];
+      const places = [...addresses, ...suggestions];
       return Response.json(
-        { suggestions: [...new Map(places.map((place) => [place.placeId, place])).values()].slice(0, 5) },
+        { suggestions: [...new Map(places.map((place) => [place.placeId, place])).values()] },
         { headers: { "Cache-Control": "private, no-store" } },
       );
     }

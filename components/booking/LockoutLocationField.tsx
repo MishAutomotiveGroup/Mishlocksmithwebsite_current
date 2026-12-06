@@ -50,6 +50,9 @@ export default function LockoutLocationField({ value, busy, confirmed, onChange,
   }, [open, busy, confirmed, query]);
 
   const matches = open && !confirmed && !busy && query.length >= 3 && results?.query === query ? results : undefined;
+  const suggestions = matches?.suggestions ?? [];
+  const firstSelectable = suggestions.find(canSelect);
+  const postcode = suggestions.find((item) => item.types.includes("postal_code"));
   function select(suggestion: Suggestion) {
     setOpen(false);
     setResults(undefined);
@@ -80,16 +83,21 @@ export default function LockoutLocationField({ value, busy, confirmed, onChange,
           if (event.key === "Escape") setOpen(false);
           if (event.key === "Enter" && !confirmed) {
             event.preventDefault();
-            const first = matches?.suggestions[0];
-            if (first && canSelect(first)) select(first);
+            if (firstSelectable) select(firstSelectable);
           }
         }}
         className="mt-2 h-11 w-full rounded-xl border border-slate-400 bg-white px-3 text-base text-[#171C22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1677FF]"
         placeholder="Search by postcode, street or place name"
       />
-      {matches?.suggestions.length ? (
+      {suggestions.length ? (
         <div className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border bg-white p-1 shadow-lg">
-          {matches.suggestions.map((item) => canSelect(item) ? (
+          {postcode && (
+            <div className="px-3 py-2 text-sm text-slate-600">
+              {!firstSelectable && postcode.description}
+              <p className="text-xs">Add a house number or street name to narrow the address list.</p>
+            </div>
+          )}
+          {suggestions.filter((item) => item !== postcode).map((item) => canSelect(item) ? (
             <button key={item.placeId} type="button" onClick={() => select(item)} className="block min-h-11 w-full rounded-lg px-3 py-2 text-left text-sm text-[#171C22] hover:bg-slate-50 focus-visible:bg-blue-50">
               {item.description}
             </button>
@@ -103,7 +111,7 @@ export default function LockoutLocationField({ value, busy, confirmed, onChange,
         </div>
       ) : null}
       <p id={`${id}-hint`} className="mt-2 text-xs text-slate-600">{SPECIFIC_LOCATION_REQUIRED}</p>
-      {matches && !matches.suggestions.length && <p role="status" className="mt-1 text-sm text-slate-700">{matches.error ?? "No matches found. Try adding a town or postcode to your search."}</p>}
+      {matches && !matches.suggestions.length && <p role="status" className="mt-1 text-sm text-slate-700">{matches.error ?? "No matches found. Try the full house number and street, or a nearby place name."}</p>}
     </div>
   );
 }
