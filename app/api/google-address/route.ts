@@ -16,7 +16,6 @@ type GoogleSuggestion = {
   };
 };
 
-const NAMED_PLACE_TYPES = new Set(["establishment", "point_of_interest", "parking"]);
 function sessionTokenIsValid(value: unknown): value is string {
   return typeof value === "string" && /^[A-Za-z0-9-]{16,128}$/.test(value);
 }
@@ -84,16 +83,7 @@ export async function POST(request: Request) {
       const suggestions = (result.suggestions ?? []).flatMap((suggestion) => {
         const prediction = suggestion.placePrediction;
         if (!prediction?.placeId || !prediction.text?.text) return [];
-        const types = prediction.types ?? [];
-        if (postcodeSearch) {
-          if (!postcodeSearch.terms.length && !types.includes("postal_code")) return [];
-          if (postcodeSearch.terms.length) {
-            if (addresses.length || !types.some((type) => NAMED_PLACE_TYPES.has(type))) return [];
-            const predictedPostcode = parsePostcodeSearch(prediction.text.text)?.postcode;
-            if (predictedPostcode && predictedPostcode !== postcodeSearch.postcode) return [];
-          }
-        }
-        return [{ placeId: prediction.placeId, description: prediction.text.text, types }];
+        return [{ placeId: prediction.placeId, description: prediction.text.text, types: prediction.types ?? [] }];
       });
       const places = [...addresses, ...suggestions];
       return Response.json(

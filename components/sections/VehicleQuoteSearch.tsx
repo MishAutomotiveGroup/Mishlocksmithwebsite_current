@@ -8,7 +8,7 @@ import LockoutLocationField from "@/components/booking/LockoutLocationField";
 import SearchableSelect from "@/components/vehicle-search/SearchableSelect";
 import ClosedQuoteNotice from "@/components/contact/ClosedQuoteNotice";
 import { CallLink, useCallAvailability } from "@/components/contact/CallAvailability";
-import type { LockoutPlaceSelection } from "@/lib/lockout-coverage";
+import { fetchLockoutCoverage, LOCKOUT_COVERAGE_UNAVAILABLE, OUTSIDE_LOCKOUT_AREA, type LockoutPlaceSelection, type LockoutQuoteLocation } from "@/lib/lockout-coverage";
 import { formatLockoutPrice } from "@/lib/lockout-pricing";
 type VehicleRecordOption = {
   id: string;
@@ -70,7 +70,7 @@ export default function VehicleQuoteSearch() {
   const [workingKey, setWorkingKey] = useState<"" | "yes" | "no">("");
   const [quoteResult, setQuoteResult] = useState<QuoteResult | null>(null);
   const [locationInput, setLocationInput] = useState("");
-  const [place, setPlace] = useState<LockoutPlaceSelection | null>(null);
+  const [place, setPlace] = useState<LockoutQuoteLocation | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -152,6 +152,25 @@ export default function VehicleQuoteSearch() {
     setQuoteResult(null);
     setError("");
   }
+  async function selectLocation(selection: LockoutPlaceSelection) {
+    setLocationInput(selection.description);
+    setPlace(null);
+    setLoading(true);
+    resetResult();
+    try {
+      const coverage = await fetchLockoutCoverage(selection);
+      if (!coverage.covered) {
+        setError(OUTSIDE_LOCKOUT_AREA);
+        return;
+      }
+      setLocationInput(coverage.location.address);
+      setPlace(coverage.location);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : LOCKOUT_COVERAGE_UNAVAILABLE);
+    } finally {
+      setLoading(false);
+    }
+  }
   function switchToManualSearch() {
     if (searchMode === "manual") return;
     setSearchMode("manual");
@@ -178,14 +197,12 @@ export default function VehicleQuoteSearch() {
     if (!canQuote || !place || loading || quoteResult) return;
     setLoading(true);
     resetResult();
-    const { placeId, sessionToken } = place;
-    setPlace({ ...place, sessionToken: "" });
     try {
       const response = await fetch("/api/spare-key-quote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          recordId, hasWorkingKey: workingKey === "yes", placeId, sessionToken,
+          recordId, hasWorkingKey: workingKey === "yes", placeId: place.placeId,
           registration: searchMode === "registration" ? registrationVehicle?.registration : undefined,
           vehicleYear: searchMode === "registration" ? registrationVehicle?.year : undefined,
         }),
@@ -545,11 +562,7 @@ export default function VehicleQuoteSearch() {
                 setPlace(null);
                 resetResult();
               }}
-              onSelect={(selection) => {
-                setLocationInput(selection.description);
-                setPlace(selection);
-                resetResult();
-              }}
+              onSelect={selectLocation}
             />
           )}
           {!quoteResult && (
@@ -559,7 +572,7 @@ export default function VehicleQuoteSearch() {
               className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 font-extrabold text-white hover:bg-blue-500 disabled:opacity-50"
             >
               {loading && <Loader2 size={17} aria-hidden="true" className="animate-spin" />}
-              {loading ? "Checking coverage and price…" : "Calculate quote"}
+              {loading && !place ? "Checking location…" : loading ? "Checking coverage and price…" : "Calculate quote"}
             </button>
           )}
         </form>

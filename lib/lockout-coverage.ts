@@ -1,4 +1,4 @@
-export const SPECIFIC_LOCATION_REQUIRED = "Choose a full UK address with a door number or a specific place, such as a shop or car park.";
+export const SPECIFIC_LOCATION_REQUIRED = "Please add a house or flat number, or choose an exact location such as a named building, shop or car park.";
 export const OUTSIDE_LOCKOUT_AREA = "Sorry, your location is outside our service area.";
 export const LOCKOUT_LOCATION_REQUIRED = "Enter a full UK postcode or select a specific address or place.";
 export const LOCKOUT_COVERAGE_UNAVAILABLE = "We couldn’t check coverage right now. Contact us to check your location.";

@@ -11,13 +11,25 @@ function loadModule(path, dependencies, fetch) {
   });
   const exports = {};
   vm.runInNewContext(outputText, {
-    exports, require: (name) => dependencies[name], fetch, AbortSignal, Response,
+    exports, require: (name) => dependencies[name], fetch, AbortSignal, Response, URL,
     process: { env: { GOOGLE_MAPS_API_KEY: "test-key" } },
   });
   return exports;
 }
 
 const postcode = "AB1 2CD";
+
+const autocompletePredictions = {
+  [postcode]: [{ placeId: "postcode", text: { text: postcode }, types: ["postal_code"] }],
+  [`Rose Cottage ${postcode}`]: [{
+    placeId: "cottage", text: { text: `Rose Cottage, Town ${postcode}` }, types: ["premise"],
+  }],
+  [`10 examp ${postcode}`]: [{
+    placeId: "flat", text: { text: `Flat 2, 10 Example Road, Town ${postcode}` }, types: ["subpremise"],
+  }, {
+    placeId: "street", text: { text: `Example Road, Town ${postcode}` }, types: ["route"],
+  }],
+};
 
 function address(number, street, postalCode = postcode) {
   return {
@@ -39,9 +51,8 @@ function addressSearch() {
     }
     const request = JSON.parse(body);
     if (url.endsWith(":autocomplete")) {
-      return Response.json({ suggestions: [{ placePrediction: {
-        placeId: "postcode", text: { text: postcode }, types: ["postal_code"],
-      } }] });
+      const predictions = autocompletePredictions[request.input] ?? [];
+      return Response.json({ suggestions: predictions.map((placePrediction) => ({ placePrediction })) });
     }
     requests.push(request);
     if (request.pageToken) return Response.json({ places: [address("9", "Example Road"), address("10A", "Example Road"), address("1", "Other Road", "AB1 2DE")] });
@@ -82,7 +93,52 @@ test("postcode results include later pages and sort within each street by house 
 test("postcode searches narrow as the customer adds a street or house number", async () => {
   const { search, requests } = addressSearch();
   assert.deepEqual(await search(`${postcode} oak r`), [`1 Oak Road, Town ${postcode}`]);
-  assert.deepEqual(await search(`10 examp ${postcode}`), [`10 Example Road, Town ${postcode}`, `10A Example Road, Town ${postcode}`]);
   assert.deepEqual(await search(`${postcode} 4`), [`4 Example Road, Town ${postcode}`, `40 Example Road, Town ${postcode}`]);
   assert.ok(requests.some(({ textQuery }) => textQuery === `4 Example Road ${postcode}`));
+});
+
+test("postcode searches retain Google suggestions with and without numbered address matches", async () => {
+  const { search } = addressSearch();
+  assert.deepEqual(await search(`10 examp ${postcode}`), [
+    `10 Example Road, Town ${postcode}`, `10A Example Road, Town ${postcode}`,
+    `Flat 2, 10 Example Road, Town ${postcode}`, `Example Road, Town ${postcode}`,
+  ]);
+  assert.deepEqual(await search(`Rose Cottage ${postcode}`), [`Rose Cottage, Town ${postcode}`]);
+});
+
+test("coverage asks for more detail after a broad selection and accepts an exact named building", async () => {
+  const fetch = async (url) => {
+    if (String(url).endsWith("/cottage")) {
+      return Response.json({
+        formattedAddress: `Rose Cottage, Town ${postcode}`, types: ["premise"],
+        addressComponents: [
+          { types: ["postal_code"], longText: postcode }, { types: ["country"], shortText: "GB" },
+        ],
+      });
+    }
+    if (String(url).endsWith("/postcode")) {
+      return Response.json({
+        formattedAddress: postcode, types: ["postal_code"],
+        addressComponents: [
+          { types: ["postal_code"], longText: postcode }, { types: ["country"], shortText: "GB" },
+        ],
+      });
+    }
+    assert.ok(String(url).endsWith(":computeRoutes"));
+    return Response.json({ routes: [{ duration: "300s" }] });
+  };
+  const travel = loadModule("lib/travel-time-server.ts", {}, fetch);
+  const coverageMessages = loadModule("lib/lockout-coverage.ts", {}, fetch);
+  const { checkLockoutCoverage } = loadModule("lib/lockout-coverage-server.ts", {
+    "@/lib/travel-time-server": travel,
+    "@/lib/lockout-coverage": coverageMessages,
+    "@/lib/booking-availability-server": {
+      ensureDispatchSettings: async () => ({ operatingBasePostcode: "GU1 4AA", lockoutCoverageMinutes: 50 }),
+    },
+    "@/lib/google-address-server": loadModule("lib/google-address-server.ts", { "@/lib/travel-time-server": travel }, fetch),
+  }, fetch);
+  await assert.rejects(checkLockoutCoverage("postcode"), { status: 422, message: coverageMessages.SPECIFIC_LOCATION_REQUIRED });
+  const result = await checkLockoutCoverage("cottage");
+  assert.equal(result.covered, true);
+  assert.equal(result.location.address, `Rose Cottage, Town ${postcode}`);
 });
