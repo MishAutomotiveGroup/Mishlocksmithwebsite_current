@@ -8,6 +8,12 @@ import { allKeysLostSurchargePence } from "@/lib/spare-key-pricing";
 import { findVehicleCatalogueOption, normaliseVehicleName, vehicleCatalogueOptions } from "@/lib/vehicle-catalogue";
 
 const pageSize = 25;
+const compatibilityFunctions = ["AKL", "Add key", "Read password", "Remote learning"];
+const compatibilityMethods = ["OBD", "Bench"];
+const compatibilityColumns = compatibilityFunctions.flatMap((_, operationIndex) =>
+  compatibilityMethods.map((method) => ({ operationIndex, method, id: `compatibility-${operationIndex}-${method}` })),
+);
+
 const searchableVehicles = vehicleCatalogueOptions.map((vehicle) => ({
   vehicle,
   name: normaliseVehicleName(`${vehicle.make} ${vehicle.model} ${vehicle.generation}`),
@@ -16,9 +22,11 @@ const searchableVehicles = vehicleCatalogueOptions.map((vehicle) => ({
 export default function VehiclePriceDatabase({
   initialVehicleId,
   prices,
+  coverage,
 }: {
   initialVehicleId: string;
   prices: { vehicleId: string; pricePence: number }[] | null;
+  coverage: { source: string; coverage: Record<string, (string | null)[]> };
 }) {
   const initialVehicle = findVehicleCatalogueOption(initialVehicleId);
   const [search, setSearch] = useState(initialVehicle ? `${initialVehicle.make} ${initialVehicle.model} ${initialVehicle.generation}`.trim() : "");
@@ -40,7 +48,7 @@ export default function VehiclePriceDatabase({
   const end = Math.min(start + pageSize, matches.length);
 
   return (
-    <section aria-label="Vehicle guide prices" className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <section aria-label="Vehicle guide prices and compatibility" className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="border-b border-slate-200 p-4 sm:px-6">
         <label htmlFor="vehicle-price-search" className="block text-sm font-bold">Search vehicles</label>
         <input
@@ -52,30 +60,53 @@ export default function VehiclePriceDatabase({
           className="mt-2 min-h-11 w-full max-w-md rounded-lg border border-slate-300 px-3 text-base focus-visible:outline-2 focus-visible:outline-blue-600"
         />
         {prices === null ? <p role="alert" className="mt-3 text-sm font-semibold text-red-700">Guide prices are unavailable. Refresh to try again.</p> : null}
+        <p id="compatibility-source" className="mt-3 text-sm text-slate-600">
+          Data comes from the {coverage.source} coverage export. Autel IM508S coverage is unverified. AKL means all keys lost.
+          A dash means the source does not establish coverage for that cell. Bench includes boot methods.
+        </p>
       </div>
 
       {matches.length ? (
         <div className="overflow-x-auto">
-          <table aria-label="Key guide prices by vehicle generation" className="w-full text-left text-sm">
+          <table aria-label="Key guide prices and compatibility by vehicle generation" aria-describedby="compatibility-source" className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-slate-700">
               <tr>
-                <th scope="col" className="px-3 py-3 sm:px-6">Vehicle generation</th>
-                <th scope="col" className="px-3 py-3">Spare key</th>
-                <th scope="col" className="px-3 py-3">All keys lost</th>
-                <th scope="col" className="px-3 py-3 sm:px-6">Car Key Helper</th>
+                <th rowSpan={3} scope="col" className="min-w-48 px-3 py-3 sm:px-6">Vehicle generation</th>
+                <th rowSpan={3} scope="col" className="min-w-24 px-3 py-3">Spare key</th>
+                <th rowSpan={3} scope="col" className="min-w-24 px-3 py-3">All keys lost</th>
+                <th rowSpan={3} scope="col" className="min-w-32 px-3 py-3">Car Key Helper</th>
+                <th id="compatibility-tool" colSpan={compatibilityColumns.length} className="border-l border-slate-200 bg-blue-50 px-3 py-2 text-center font-extrabold">
+                  Autel IM508S compatibility (reference)
+                </th>
+              </tr>
+              <tr>
+                {compatibilityFunctions.map((operation, index) => (
+                  <th id={`compatibility-function-${index}`} key={operation} colSpan={compatibilityMethods.length} className="whitespace-nowrap border-l border-t border-slate-200 px-3 py-2 text-center">
+                    {operation}
+                  </th>
+                ))}
+              </tr>
+              <tr>
+                {compatibilityColumns.map(({ id, method }) => (
+                  <th id={id} scope="col" key={id} className="min-w-24 border-l border-t border-slate-200 px-2 py-2 text-center">
+                    {method}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
-              {matches.slice(start, end).map(({ vehicle }) => {
+              {matches.slice(start, end).map(({ vehicle }, rowIndex) => {
                 const price = priceByVehicle.get(vehicle.id) ?? null;
                 const lostPrice = price === null ? null : price + allKeysLostSurchargePence;
                 const vehicleName = `${vehicle.make} ${vehicle.model}`;
                 const years = formatVehicleYears(vehicle.yearFrom, vehicle.yearTo);
                 const generation = [vehicle.generation, years].filter(Boolean).join(" · ");
                 const helperYear = year !== null && year >= vehicle.yearFrom && (vehicle.yearTo === null || year <= vehicle.yearTo) ? year : null;
+                const statuses = coverage.coverage[vehicle.id];
+                const rowHeader = `vehicle-generation-${start + rowIndex}`;
                 return (
                   <tr key={vehicle.id}>
-                    <th scope="row" className="px-3 py-3 sm:px-6">
+                    <th id={rowHeader} scope="row" className="px-3 py-3 sm:px-6">
                       <span className="block font-extrabold">{vehicleName}</span>
                       <span className="block font-normal text-slate-600">{generation}</span>
                     </th>
@@ -92,6 +123,11 @@ export default function VehiclePriceDatabase({
                         Open <ExternalLink size={15} aria-hidden="true" />
                       </a>
                     </td>
+                    {compatibilityColumns.map(({ id, operationIndex }, index) => (
+                      <td key={id} headers={`${rowHeader} compatibility-tool compatibility-function-${operationIndex} ${id}`} className="whitespace-nowrap border-l border-slate-100 px-2 py-3 text-center">
+                        {statuses?.[index] ?? <span aria-label="Coverage unknown" className="text-slate-500">—</span>}
+                      </td>
+                    ))}
                   </tr>
                 );
               })}

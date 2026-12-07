@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import AdminHeader from "@/components/key-database/AdminHeader";
 import VehiclePriceDatabase from "@/components/key-database/VehiclePriceDatabase";
+import otofixCoverage from "@/content/otofix-im1-coverage.json";
 import { getAdminSession } from "@/lib/admin-auth";
 import { listSpareKeyGuidePrices } from "@/lib/spare-key-guide-server";
 
@@ -32,10 +33,10 @@ export default async function KeyDatabasePage({
   return (
     <div className="min-h-screen bg-[#edf2f7] text-slate-900">
       <AdminHeader adminName={user.displayName} sectionTitle="Key database" />
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-[96rem] px-4 py-8 sm:px-6">
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Key database</h1>
-        <p className="mt-2 text-sm text-slate-600">Guide prices by vehicle generation</p>
-        <VehiclePriceDatabase key={vehicle} initialVehicleId={vehicle} prices={prices} />
+        <p className="mt-2 text-sm text-slate-600">Guide prices and key programming coverage by vehicle generation</p>
+        <VehiclePriceDatabase key={vehicle} initialVehicleId={vehicle} prices={prices} coverage={otofixCoverage} />
       </main>
     </div>
   );
