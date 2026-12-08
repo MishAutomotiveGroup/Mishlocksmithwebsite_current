@@ -143,7 +143,7 @@ export default function SpareCarKeyPage() {
             <Phone size={18} /> Call Now
           </CallLink>
           <a href="#spare-key-quote" className="inline-flex min-h-[52px] items-center justify-center rounded bg-[#1677FF] px-6 py-3 font-bold text-[#171C22] transition-colors hover:bg-[#0D63DA]" data-testid="button-instant-quote-spare-final">
-            Get instant quote
+            Request a quote
           </a>
           {siteContent.business.whatsappEnabled && (
             <a

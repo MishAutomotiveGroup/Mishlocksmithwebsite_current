@@ -289,8 +289,9 @@ export default function VehicleQuoteSearch() {
     <InstantQuoteCard
       theme="dark"
       service="Spare car key"
+      heading="Request a quote"
       headingId="spare-key-quote-heading"
-      description="Choose your vehicle, tell us if you have a working key, then select its location to get a quote."
+      description="Choose your vehicle, tell us if you have a working key, then select its location. We’ll confirm the price."
       testId="vehicle-quote-search"
     >
       {optionsLoading ? (
@@ -572,7 +573,7 @@ export default function VehicleQuoteSearch() {
               className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 font-extrabold text-white hover:bg-blue-500 disabled:opacity-50"
             >
               {loading && <Loader2 size={17} aria-hidden="true" className="animate-spin" />}
-              {loading && !place ? "Checking location…" : loading ? "Checking coverage and price…" : "Calculate quote"}
+              {loading && !place ? "Checking location…" : loading ? "Checking coverage…" : "Request quote"}
             </button>
           )}
         </form>

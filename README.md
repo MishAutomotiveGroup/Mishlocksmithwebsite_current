@@ -48,26 +48,6 @@ server key or set a separate `GOOGLE_ROUTES_API_KEY` in each deployment. If
 Google denies Routes access, the existing postcode travel-time service checks
 the same configured limit.
 
-## Spare-key guide prices
-
-The private Supabase table `mish.spare_key_guide_prices` has one row per
-website catalogue generation. Join on `vehicle_generation_id` and use
-`spare_price_pence` as the starting figure for a job with one working key.
-Each row includes its evidence, source URL, research date and the price
-range or advertised starting price. An open upper bound means the source
-only published a starting price. A benchmark range contributes its
-midpoint. The seed uses model/year examples first, followed by model
-listings, make benchmarks and then age-based market benchmarks. Check the
-evidence before using a figure for a customer quote or deriving another rate.
-
-Preview coverage with `node --experimental-strip-types scripts/seed-spare-key-guide.mjs`.
-To load missing prices into the website database, use
-`node --experimental-strip-types --env-file=.env.migration.local scripts/seed-spare-key-guide.mjs --apply`.
-Use `--verify` with the same environment to check coverage. Rerunning the
-import preserves existing prices. The lockout quote uses these guide prices for
-the spare-key bundle and all-keys-lost total. The standalone spare-key quote
-uses its existing pricing rules.
-
 ## Workspace Auth Headers
 
 OpenAI workspace sites can read the current user's email from

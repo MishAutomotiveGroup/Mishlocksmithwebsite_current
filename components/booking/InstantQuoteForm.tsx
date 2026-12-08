@@ -4,10 +4,11 @@ type QuoteTheme = "light" | "dark";
 export type VehicleEntryMode = "registration" | "manual";
 
 export function InstantQuoteCard({
-  theme = "light", service, headingId, description, children, testId,
+  theme = "light", service, heading = "Get an instant quote", headingId, description, children, testId,
 }: {
   theme?: QuoteTheme;
   service: string;
+  heading?: string;
   headingId: string;
   description: string;
   children: ReactNode;
@@ -20,7 +21,7 @@ export function InstantQuoteCard({
       data-testid={testId}
     >
       <p className={`text-xs font-bold uppercase tracking-[0.14em] ${dark ? "text-blue-400" : "text-[#1677FF]"}`}>{service}</p>
-      <h2 id={headingId} className="mt-1 text-2xl font-extrabold">Get an instant quote</h2>
+      <h2 id={headingId} className="mt-1 text-2xl font-extrabold">{heading}</h2>
       <p className={`mt-2 text-sm ${dark ? "text-slate-300" : "text-slate-600"}`}>{description}</p>
       {children}
     </div>

@@ -8,22 +8,17 @@ const source = readFileSync(new URL("../app/api/spare-key-quote/route.ts", impor
 const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-const pricing = {};
 const quoteDetails = {};
 const quoteDetailsSource = readFileSync(new URL("../lib/quote-details.ts", import.meta.url), "utf8");
 vm.runInNewContext(ts.transpileModule(quoteDetailsSource, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, { exports: quoteDetails });
-const pricingSource = readFileSync(new URL("../lib/spare-key-pricing.ts", import.meta.url), "utf8");
-vm.runInNewContext(ts.transpileModule(pricingSource, {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText, { exports: pricing });
 const location = { placeId: "guildford-car-park", address: "Car Park, Guildford GU1 1AA", postcode: "GU1 1AA" };
 const sessionToken = "spare-key-session-token";
 const outsideArea = "Sorry, your location is outside our service area.";
 const specificLocationRequired = "Choose a specific UK address or place.";
 
-function loadQuoteRoute(sparePrice, covered = true) {
+function loadQuoteRoute(covered = true) {
   const quotes = [];
   const coverageChecks = [];
   const vehicle = { make: "Ford", model: "Fiesta", yearFrom: 2017, yearTo: 2023, generation: "Mk7" };
@@ -50,13 +45,6 @@ function loadQuoteRoute(sparePrice, covered = true) {
         return 1234;
       },
     },
-    "@/lib/spare-key-guide-server": {
-      getSpareKeyGuidePrice: async ({ recordId }) => {
-        assert.equal(recordId, "fiesta");
-        return sparePrice;
-      },
-    },
-    "@/lib/spare-key-pricing": pricing,
     "@/lib/quote-details": quoteDetails,
     "@/lib/vehicle-catalogue": { findVehicleCatalogueOption: (id) => id === "fiesta" ? vehicle : null },
   };
@@ -69,24 +57,25 @@ function loadQuoteRoute(sparePrice, covered = true) {
   return { quote, quotes, coverageChecks };
 }
 
-test("quotes the database price with a working key and adds £100 when all keys are lost", async () => {
-  const { quote, quotes, coverageChecks } = loadQuoteRoute(12345);
+test("records requests for spare keys and all keys lost for manual pricing", async () => {
+  const { quote, quotes, coverageChecks } = loadQuoteRoute();
   const spare = await quote(true);
   const lost = await quote(false);
   assert.equal(spare.status, 201);
   assert.equal(lost.status, 201);
-  assert.deepEqual(await spare.json(), { pricePence: 12345, reference: "#1234", location: location.address });
-  assert.deepEqual(await lost.json(), { pricePence: 22345, reference: "#1234", location: location.address });
+  assert.deepEqual(await spare.json(), { pricePence: null, reference: "#1234", location: location.address });
+  assert.deepEqual(await lost.json(), { pricePence: null, reference: "#1234", location: location.address });
   assert.deepEqual(coverageChecks, [
     { placeId: location.placeId, token: sessionToken },
     { placeId: location.placeId, token: sessionToken },
   ]);
   assert.equal(quotes[0].serviceType, "spare_key");
   assert.equal(quotes[1].serviceType, "all_keys_lost");
+  assert.ok(quotes.every((quote) => quote.resultStatus === "manual_check"));
 });
 
 test("requires a location before recording a quote", async () => {
-  const { quote, quotes } = loadQuoteRoute(12345);
+  const { quote, quotes } = loadQuoteRoute();
   const response = await quote(true, "");
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { error: specificLocationRequired });
@@ -94,7 +83,7 @@ test("requires a location before recording a quote", async () => {
 });
 
 test("retains the supplied registration, exact year and location for the quote log", async () => {
-  const { quote, quotes } = loadQuoteRoute(12345);
+  const { quote, quotes } = loadQuoteRoute();
   const response = await quote(true, location.placeId, { registration: "ab20cde", vehicleYear: 2020 });
   assert.equal(response.status, 201);
   assert.deepEqual(JSON.parse(JSON.stringify(quotes[0].details)), {
@@ -102,22 +91,14 @@ test("retains the supplied registration, exact year and location for the quote l
     exactYear: 2020,
     address: location.address,
     postcode: location.postcode,
-    pricePence: 12345,
+    pricePence: null,
   });
 });
 
 test("does not record a quote outside the travel-time coverage area", async () => {
-  const { quote, quotes } = loadQuoteRoute(12345, false);
+  const { quote, quotes } = loadQuoteRoute(false);
   const response = await quote(true);
   assert.equal(response.status, 422);
   assert.deepEqual(await response.json(), { error: outsideArea });
   assert.equal(quotes.length, 0);
-});
-
-test("requires manual confirmation when the database has no spare-key price", async () => {
-  const { quote, quotes } = loadQuoteRoute(null);
-  const response = await quote(false);
-  assert.equal(response.status, 201);
-  assert.equal((await response.json()).pricePence, null);
-  assert.equal(quotes[0].resultStatus, "manual_check");
 });

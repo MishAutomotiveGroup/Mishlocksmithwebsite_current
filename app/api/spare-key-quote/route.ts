@@ -3,8 +3,6 @@ import { OUTSIDE_LOCKOUT_AREA } from "@/lib/lockout-coverage";
 import { checkLockoutCoverage, LockoutCoverageError } from "@/lib/lockout-coverage-server";
 import { createQuoteReference } from "@/lib/quote-reference-server";
 import { quoteRegistration } from "@/lib/quote-details";
-import { getSpareKeyGuidePrice } from "@/lib/spare-key-guide-server";
-import { allKeysLostSurchargePence } from "@/lib/spare-key-pricing";
 import { findVehicleCatalogueOption } from "@/lib/vehicle-catalogue";
 
 export async function POST(request: Request) {
@@ -41,23 +39,21 @@ export async function POST(request: Request) {
     const vehicleYear = input?.vehicleYear;
     const exactYear = typeof vehicleYear === "number" && Number.isInteger(vehicleYear)
       && vehicleYear >= yearFrom && vehicleYear <= (yearTo ?? new Date().getFullYear() + 1) ? vehicleYear : undefined;
-    const sparePrice = await getSpareKeyGuidePrice({ make, model, year: yearFrom, generation, recordId });
-    const pricePence = sparePrice === null ? null : sparePrice + (hasWorkingKey ? 0 : allKeysLostSurchargePence);
     const reference = await createQuoteReference({
       make, model, year: yearFrom, yearTo, generation,
       hasWorkingKey,
       serviceType: hasWorkingKey ? "spare_key" : "all_keys_lost",
-      resultStatus: pricePence === null ? "manual_check" : "matched",
+      resultStatus: "manual_check",
       sourcePage: "spare-car-key",
       details: {
         registration: quoteRegistration(input?.registration),
         exactYear,
         address: coverage.location.address,
         postcode: coverage.location.postcode,
-        pricePence,
+        pricePence: null,
       },
     });
-    return Response.json({ pricePence, reference: `#${reference}`, location: coverage.location.address }, {
+    return Response.json({ pricePence: null, reference: `#${reference}`, location: coverage.location.address }, {
       headers: { "Cache-Control": "private, no-store" },
       status: 201,
     });

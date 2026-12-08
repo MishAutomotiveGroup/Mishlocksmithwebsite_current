@@ -4,7 +4,6 @@ import { checkLockoutCoverage, checkLockoutPostcodeCoverage, LockoutCoverageErro
 import { lockoutPricePence, lockoutQuotePrices, type LockoutPricing } from "@/lib/lockout-pricing";
 import { createLockoutReference } from "@/lib/quote-reference-server";
 import { quoteRegistration } from "@/lib/quote-details";
-import { getSpareKeyGuidePrice } from "@/lib/spare-key-guide-server";
 
 export async function POST(request: Request) {
   const enquiredAt = new Date();
@@ -42,13 +41,8 @@ export async function POST(request: Request) {
     }
     if (!location) return Response.json({ error: OUTSIDE_LOCKOUT_AREA }, { status: 422 });
 
-    const spareKeyPrice = await getSpareKeyGuidePrice({ make, model, year, generation, recordId })
-      .catch((error: unknown) => {
-        console.error("Unable to look up the lockout spare-key price", error);
-        return null;
-      });
     const lockout = lockoutPricePence(location.driveSeconds, enquiredAt, location.pricing);
-    const prices = lockoutQuotePrices(keySituation, lockout, spareKeyPrice, location.pricing);
+    const prices = lockoutQuotePrices(keySituation, lockout, null, location.pricing);
     const reference = await createLockoutReference({ make, model, year, generation }, {
       hasWorkingKey: keySituation === "locked_inside",
       resultStatus: prices[0].pricePence === null ? "manual_check" : "matched",
