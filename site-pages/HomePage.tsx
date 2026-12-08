@@ -34,7 +34,7 @@ const homeHeroPhotos = [
 
 function HomeHeroIntro() {
   return (
-    <div className="grid content-center items-center gap-5 bg-[#171C22] px-4 pt-6 pb-2 sm:px-8 sm:pb-3 md:grid-cols-[minmax(0,47%)_minmax(0,1fr)] md:pt-8 lg:px-6 lg:pb-8 xl:gap-6 xl:px-9">
+    <div className="grid content-center items-center gap-3 bg-[#171C22] px-4 pt-6 pb-5 sm:px-8 sm:pb-6 md:grid-cols-[minmax(0,47%)_minmax(0,1fr)] md:gap-5 md:pt-8 lg:px-6 lg:pb-10 xl:gap-6 xl:px-9">
       <div>
         <p className="mb-2 text-sm font-semibold text-[#E2EAF5]">Based in Guildford</p>
         <h1 className="font-extrabold leading-[1.02] tracking-tight text-[#63ABFF] [font-size:clamp(2rem,9.5vw,3.75rem)] md:[font-size:clamp(2rem,5.5vw,3.75rem)] lg:[font-size:clamp(2rem,3.35vw,3.75rem)]">
@@ -56,9 +56,9 @@ function HomeHeroIntro() {
             ))}
           </ul>
         </div>
-        <div className="mt-2 w-fit empty:hidden"><OpenIndicator /></div>
       </div>
       <div className="grid gap-3">
+        <OpenIndicator className="justify-self-start" />
         <a
           href="#instant-quote"
           onClick={(event) => {
@@ -77,7 +77,7 @@ function HomeHeroIntro() {
           <Search aria-hidden="true" size={18} />
           Get instant quote
         </a>
-        <div className="grid aspect-[4/3] w-full grid-cols-2 grid-rows-2 gap-1 overflow-hidden rounded-xl md:aspect-square" data-testid="home-hero-collage">
+        <div className="mt-2 grid aspect-[4/3] w-full grid-cols-2 grid-rows-2 gap-2 overflow-hidden rounded-xl sm:gap-3 md:aspect-square" data-testid="home-hero-collage">
           {homeHeroPhotos.map(({ src, alt, position }) => (
             <div key={src} className="relative min-h-0">
               <Image
@@ -146,7 +146,6 @@ export default function HomePage() {
         phoneHref={phoneHref}
         whatsappHref={whatsappUrl}
         analyticsSource="homepage-hero"
-        photoLabel="Mobile auto locksmith work"
       />
 
       <LocksmithServicePrompt

@@ -59,8 +59,9 @@ test("renders production website metadata", async (t) => {
   assert.match(html, /https:\/\/mishautolocksmiths\.co\.uk/i);
 
   await t.test("shows the homepage collage and both quote choices on initial render", () => {
-    const hero = html.split('data-testid="section-hero">')[1]?.split('data-testid="section-photo-collage"')[0];
+    const hero = html.split('data-testid="section-hero">')[1]?.split('data-testid="section-spare-key-prompt"')[0];
     assert.ok(hero);
+    assert.doesNotMatch(hero, /data-testid="section-photo-collage"/);
     assert.match(hero.replace(/<!--.*?-->|<[^>]*>/gs, ""), /Mobile Auto Locksmith Across Surrey/);
     const quote = hero.split('id="instant-quote"')[1]?.split("</section>")[0];
     assert.ok(quote);

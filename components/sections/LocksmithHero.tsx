@@ -13,7 +13,7 @@ type LocksmithHeroProps = {
   phoneHref: string;
   whatsappHref: string;
   analyticsSource: string;
-  photoLabel: string;
+  photoLabel?: string;
 } & (
   | { intro: ReactNode; title?: never; alternateService?: never; highlight?: never; description?: never; benefits?: never }
   | {
@@ -32,6 +32,7 @@ export default function LocksmithHero({
 }: LocksmithHeroProps) {
   const hasPhone = siteContent.business.phone !== "PHONE_NUMBER_PLACEHOLDER";
   const lightQuoteBackdrop = quoteBackdrop === "light";
+  const lightDesktopPanel = lightQuoteBackdrop && !intro;
 
   return (
     <section className="bg-[#171C22] text-white" data-testid="section-hero">
@@ -92,11 +93,11 @@ export default function LocksmithHero({
           </div>
         )}
 
-        <div className={`relative z-10 mx-auto max-w-[1150px] px-4 md:px-6 lg:mx-0 lg:max-w-none ${lightQuoteBackdrop ? "lg:bg-[#F4F6F8]" : ""}`}>
+        <div className={`relative z-10 mx-auto max-w-[1150px] px-4 md:px-6 lg:mx-0 lg:max-w-none ${intro ? "lg:overflow-hidden" : ""} ${lightDesktopPanel ? "lg:bg-[#F4F6F8]" : ""}`}>
           <div className={`pb-4 lg:mx-auto lg:max-w-lg ${intro ? "md:mx-auto md:max-w-xl" : "md:max-w-[55%]"}`}>
-            <div className={`relative isolate mb-4 lg:pb-0 lg:pt-8 ${intro ? "pb-5 pt-2 sm:pb-7 sm:pt-3" : "py-5 sm:py-7"}`}>
+            <div className={`relative isolate mb-4 ${intro ? "py-7 sm:py-9" : "py-5 sm:py-7 lg:pb-0 lg:pt-8"}`}>
               {lightQuoteBackdrop && (
-                <div aria-hidden="true" className="absolute inset-y-0 -inset-x-[100vw] -z-10 bg-[#F4F6F8] lg:hidden" />
+                <div aria-hidden="true" className={`absolute inset-y-0 -inset-x-[100vw] -z-10 bg-[#F4F6F8] ${lightDesktopPanel ? "lg:hidden" : ""}`} />
               )}
               {quote}
             </div>
@@ -118,7 +119,7 @@ export default function LocksmithHero({
                 onClick={() => trackWhatsAppClick(analyticsSource)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`mb-6 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-lg border border-white/25 px-5 py-3.5 text-center text-sm font-semibold text-white transition-colors hover:border-white/55 lg:mx-auto lg:w-fit ${lightQuoteBackdrop ? "lg:border-[#171C22]/25 lg:bg-white lg:text-[#171C22] lg:hover:border-[#171C22]/55" : ""}`}
+                className={`mb-6 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-lg border border-white/25 px-5 py-3.5 text-center text-sm font-semibold text-white transition-colors hover:border-white/55 lg:mx-auto lg:w-fit ${lightDesktopPanel ? "lg:border-[#171C22]/25 lg:bg-white lg:text-[#171C22] lg:hover:border-[#171C22]/55" : ""}`}
                 data-testid="button-whatsapp-hero"
               >
                 <MessageCircle size={18} /> Message us on WhatsApp
@@ -127,11 +128,13 @@ export default function LocksmithHero({
           </div>
         </div>
       </div>
-      <section aria-label={photoLabel} className="px-4 pb-8 pt-16 lg:pb-10 lg:pt-24" data-testid="section-photo-collage">
-        <div className="mx-auto lg:w-[70%]">
-          <PhotoCollage />
-        </div>
-      </section>
+      {photoLabel && (
+        <section aria-label={photoLabel} className="px-4 pb-8 pt-16 lg:pb-10 lg:pt-24" data-testid="section-photo-collage">
+          <div className="mx-auto lg:w-[70%]">
+            <PhotoCollage />
+          </div>
+        </section>
+      )}
     </section>
   );
 }
