@@ -1,11 +1,11 @@
-export const SPECIFIC_LOCATION_REQUIRED = "Please add a house or flat number, or choose an exact location such as a named building, shop or car park.";
+export const SELECT_GOOGLE_LOCATION = "Choose an address or place from the Google Maps suggestions.";
 export const OUTSIDE_LOCKOUT_AREA = "Sorry, your location is outside our service area.";
 export const LOCKOUT_LOCATION_REQUIRED = "Enter a full UK postcode or select a specific address or place.";
 export const LOCKOUT_COVERAGE_UNAVAILABLE = "We couldn’t check coverage right now. Contact us to check your location.";
 export const MAX_LOCKOUT_COVERAGE_MINUTES = 1440;
 
-export type LockoutQuoteLocation = { postcode: string; address: string; placeId: string };
-export type LockoutCoverageResult = { covered: true; location: LockoutQuoteLocation } | { covered: false };
+export type LockoutQuoteLocation = { postcode?: string; address: string; placeId: string };
+export type LockoutCoverageResult = { covered: true; location: LockoutQuoteLocation; driveSeconds: number } | { covered: false };
 export type LockoutPlaceSelection = { placeId: string; sessionToken: string; description: string };
 
 export function isFullLockoutPostcode(value: string) {

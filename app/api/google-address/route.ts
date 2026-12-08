@@ -3,7 +3,7 @@ import { googleAddressDetails, googleNumberedAddresses, parsePostcodeSearch } fr
 
 export const dynamic = "force-dynamic";
 
-// Prefer locations around Guildford while still allowing UK-wide searches.
+// Prefer nearby places while letting Google return other matches.
 const LOCKOUT_SEARCH_BIAS = {
   circle: { center: { latitude: 51.236, longitude: -0.57 }, radius: 20_000 },
 };
@@ -11,7 +11,6 @@ const LOCKOUT_SEARCH_BIAS = {
 type GoogleSuggestion = {
   placePrediction?: {
     placeId?: string;
-    types?: string[];
     text?: { text?: string };
   };
 };
@@ -58,11 +57,11 @@ export async function POST(request: Request) {
             "Content-Type": "application/json",
             "X-Goog-Api-Key": apiKey,
             "X-Goog-FieldMask":
-              "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text,suggestions.placePrediction.types",
+              "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text",
           },
           body: JSON.stringify({
             input: postcodeSearch && !postcodeSearch.terms.length ? postcodeSearch.postcode : input,
-            includedRegionCodes: ["gb"],
+            regionCode: "uk",
             languageCode: "en-GB",
             locationBias: LOCKOUT_SEARCH_BIAS,
             sessionToken,
@@ -83,7 +82,7 @@ export async function POST(request: Request) {
       const suggestions = (result.suggestions ?? []).flatMap((suggestion) => {
         const prediction = suggestion.placePrediction;
         if (!prediction?.placeId || !prediction.text?.text) return [];
-        return [{ placeId: prediction.placeId, description: prediction.text.text, types: prediction.types ?? [] }];
+        return [{ placeId: prediction.placeId, description: prediction.text.text }];
       });
       const places = [...addresses, ...suggestions];
       return Response.json(
@@ -102,16 +101,10 @@ export async function POST(request: Request) {
         return Response.json({ error: "Invalid address selection." }, { status: 400 });
       }
       const result = await googleAddressDetails(apiKey, placeId, sessionToken);
-      if (!result) {
+      if (!result?.address) {
         return Response.json(
           { error: "We could not load that address. Please choose another." },
           { status: 502 },
-        );
-      }
-      if (!result.address || !result.postcode) {
-        return Response.json(
-          { error: "Choose an address that includes a UK postcode." },
-          { status: 422 },
         );
       }
       return Response.json(

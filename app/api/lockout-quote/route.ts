@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    let location: { address: string; postcode: string; driveSeconds: number; pricing: LockoutPricing } | null;
+    let location: { address: string; postcode?: string; driveSeconds: number; pricing: LockoutPricing } | null;
     if (input?.placeId) {
       const coverage = await checkLockoutCoverage(input.placeId);
       location = coverage.covered

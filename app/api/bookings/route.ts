@@ -95,6 +95,9 @@ export async function POST(request: Request) {
     const serviceType=input.serviceType==="akl"?"akl":"add_key";
     const coverage = lockout ? await checkLockoutCoverage(input.vehiclePlaceId) : null;
     if (coverage?.covered === false) return Response.json({ error: OUTSIDE_LOCKOUT_AREA }, { status: 422 });
+    if (coverage?.covered && !coverage.location.postcode) {
+      return Response.json({ error: "Choose a location with a UK postcode to book an appointment online." }, { status: 422 });
+    }
     const availability = await calculateBookingAvailability(lockout?"vehicle-lockout":recordId, lockout?"universal":keyType, coverage?.location.postcode ?? String(input.vehiclePostcode), null, serviceType);
     if (!availability.bookable) throw new Error(lockout
       ? "Vehicle lockout booking is not available right now."

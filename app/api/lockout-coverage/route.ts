@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     : undefined;
   try {
     const result = await checkLockoutCoverage(body?.placeId, sessionToken);
-    const coverage = result.covered ? { covered: true, location: result.location } : result;
+    const coverage = result.covered ? { covered: true, location: result.location, driveSeconds: result.driveSeconds } : result;
     return Response.json(coverage, { headers: { "Cache-Control": "private, no-store" } });
   } catch (cause) {
     if (cause instanceof LockoutCoverageError) return Response.json({ error: cause.message }, { status: cause.status });

@@ -51,6 +51,8 @@ function addressSearch() {
     }
     const request = JSON.parse(body);
     if (url.endsWith(":autocomplete")) {
+      assert.equal(request.includedRegionCodes, undefined);
+      assert.equal(request.includedPrimaryTypes, undefined);
       const predictions = autocompletePredictions[request.input] ?? [];
       return Response.json({ suggestions: predictions.map((placePrediction) => ({ placePrediction })) });
     }
@@ -106,8 +108,9 @@ test("postcode searches retain Google suggestions with and without numbered addr
   assert.deepEqual(await search(`Rose Cottage ${postcode}`), [`Rose Cottage, Town ${postcode}`]);
 });
 
-test("coverage asks for more detail after a broad selection and accepts an exact named building", async () => {
-  const fetch = async (url) => {
+test("coverage uses the selected Google place ID even when the result is broad or lacks a UK postcode", async () => {
+  const destinations = [];
+  const fetch = async (url, options) => {
     if (String(url).endsWith("/cottage")) {
       return Response.json({
         formattedAddress: `Rose Cottage, Town ${postcode}`, types: ["premise"],
@@ -124,8 +127,16 @@ test("coverage asks for more detail after a broad selection and accepts an exact
         ],
       });
     }
+    if (String(url).endsWith("/layby")) {
+      return Response.json({ formattedAddress: "A3 lay-by, Surrey", types: ["route"] });
+    }
+    if (String(url).endsWith("/distant")) {
+      return Response.json({ formattedAddress: "Distant place" });
+    }
     assert.ok(String(url).endsWith(":computeRoutes"));
-    return Response.json({ routes: [{ duration: "300s" }] });
+    const { destination } = JSON.parse(options.body);
+    destinations.push(destination);
+    return Response.json({ routes: [{ duration: destination.placeId === "distant" ? "3600s" : "300s" }] });
   };
   const travel = loadModule("lib/travel-time-server.ts", {}, fetch);
   const coverageMessages = loadModule("lib/lockout-coverage.ts", {}, fetch);
@@ -137,8 +148,16 @@ test("coverage asks for more detail after a broad selection and accepts an exact
     },
     "@/lib/google-address-server": loadModule("lib/google-address-server.ts", { "@/lib/travel-time-server": travel }, fetch),
   }, fetch);
-  await assert.rejects(checkLockoutCoverage("postcode"), { status: 422, message: coverageMessages.SPECIFIC_LOCATION_REQUIRED });
-  const result = await checkLockoutCoverage("cottage");
-  assert.equal(result.covered, true);
-  assert.equal(result.location.address, `Rose Cottage, Town ${postcode}`);
+  const broad = await checkLockoutCoverage("postcode");
+  assert.equal(broad.covered, true);
+  assert.equal(broad.driveSeconds, 300);
+  assert.equal(broad.location.postcode, postcode);
+  const cottage = await checkLockoutCoverage("cottage");
+  assert.equal(cottage.location.address, `Rose Cottage, Town ${postcode}`);
+  const layby = await checkLockoutCoverage("layby");
+  assert.equal(layby.covered, true);
+  assert.equal(layby.location.postcode, undefined);
+  const distant = await checkLockoutCoverage("distant");
+  assert.equal(distant.covered, false);
+  assert.deepEqual(destinations, ["postcode", "cottage", "layby", "distant"].map((placeId) => ({ placeId })));
 });

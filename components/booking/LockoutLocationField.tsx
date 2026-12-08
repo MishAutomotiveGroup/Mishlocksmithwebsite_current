@@ -16,6 +16,7 @@ export default function LockoutLocationField({ value, busy, confirmed, disabled,
 }) {
   const id = useId();
   const field = useRef<HTMLDivElement>(null);
+  const firstSuggestion = useRef<HTMLButtonElement>(null);
   const token = useRef("");
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<{ query: string; suggestions: Suggestion[]; error?: string }>();
@@ -26,16 +27,14 @@ export default function LockoutLocationField({ value, busy, confirmed, disabled,
   useEffect(() => {
     if (!open) return;
 
-    // Safari can blur the input before a tapped suggestion receives its click.
+    // Wait for a complete click so moving focus during a tap cannot remove its target.
     function closeOutside(event: Event) {
       if (event.target instanceof Node && !field.current?.contains(event.target)) setOpen(false);
     }
 
-    document.addEventListener("pointerdown", closeOutside, true);
-    document.addEventListener("focusin", closeOutside, true);
+    document.addEventListener("click", closeOutside, true);
     return () => {
-      document.removeEventListener("pointerdown", closeOutside, true);
-      document.removeEventListener("focusin", closeOutside, true);
+      document.removeEventListener("click", closeOutside, true);
     };
   }, [open]);
 
@@ -78,7 +77,12 @@ export default function LockoutLocationField({ value, busy, confirmed, disabled,
   }
 
   return (
-    <div ref={field} className="relative">
+    <div ref={field} onKeyDown={(event) => {
+      if (event.key === "Escape" && open) {
+        if (event.target instanceof HTMLButtonElement) field.current?.querySelector("input")?.focus();
+        setOpen(false);
+      }
+    }}>
       <label htmlFor={id} className={`block text-sm font-bold ${dark ? "text-white" : "text-[#171C22]"}`}>
         Vehicle address or specific location
       </label>
@@ -95,19 +99,23 @@ export default function LockoutLocationField({ value, busy, confirmed, disabled,
           onChange(event.target.value);
         }}
         onKeyDown={(event) => {
-          if (event.key === "Escape") setOpen(false);
           if (event.key === "Enter" && !confirmed) {
             event.preventDefault();
-            if (suggestions[0]) select(suggestions[0]);
+            if (suggestions.length === 1) select(suggestions[0]);
+            else firstSuggestion.current?.focus();
+          }
+          if (event.key === "ArrowDown" && suggestions.length) {
+            event.preventDefault();
+            firstSuggestion.current?.focus();
           }
         }}
         className={`mt-2 h-11 w-full rounded-xl border px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1677FF] disabled:opacity-60 ${dark ? "border-slate-600 bg-slate-950 text-white placeholder:text-slate-400" : "border-slate-400 bg-white text-[#171C22]"}`}
         placeholder="Search by postcode, street or place name"
       />
       {suggestions.length ? (
-        <div className={`absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border p-1 shadow-lg ${dark ? "border-slate-600 bg-slate-950" : "bg-white"}`}>
-          {suggestions.map((item) => (
-            <button key={item.placeId} type="button" onClick={() => select(item)} className={`block min-h-11 w-full rounded-lg px-3 py-2 text-left text-sm ${dark ? "text-white hover:bg-slate-800 focus-visible:bg-slate-800" : "text-[#171C22] hover:bg-slate-50 focus-visible:bg-blue-50"}`}>
+        <div className={`mt-2 max-h-72 w-full overflow-y-auto rounded-xl border p-1 ${dark ? "border-slate-600 bg-slate-950" : "bg-white"}`}>
+          {suggestions.map((item, index) => (
+            <button key={item.placeId} ref={index === 0 ? firstSuggestion : undefined} type="button" onClick={() => select(item)} className={`block min-h-11 w-full touch-manipulation rounded-lg px-3 py-2 text-left text-sm ${dark ? "text-white hover:bg-slate-800 focus-visible:bg-slate-800" : "text-[#171C22] hover:bg-slate-50 focus-visible:bg-blue-50"}`}>
               {item.description}
             </button>
           ))}

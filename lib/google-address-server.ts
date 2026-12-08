@@ -5,7 +5,6 @@ import { normaliseUKPostcode, postcodeCoordinates } from "@/lib/travel-time-serv
 type GoogleAddressDetails = {
   id?: string;
   formattedAddress?: string;
-  types?: string[];
   addressComponents?: Array<{ longText?: string; shortText?: string; types?: string[] }>;
 };
 
@@ -34,7 +33,7 @@ async function searchGoogleAddresses(apiKey: string, textQuery: string, signal: 
       headers: {
         "Content-Type": "application/json",
         "X-Goog-Api-Key": apiKey,
-        "X-Goog-FieldMask": "places.id,places.formattedAddress,places.addressComponents,places.types,nextPageToken",
+        "X-Goog-FieldMask": "places.id,places.formattedAddress,places.addressComponents,nextPageToken",
       },
       body: JSON.stringify({ textQuery, languageCode: "en-GB", regionCode: "GB", pageSize: 20, locationRestriction, pageToken }),
       signal,
@@ -85,7 +84,7 @@ export async function googleNumberedAddresses(apiKey: string, { postcode, terms 
     return [{
       street: component(place, "route") ?? "",
       number,
-      suggestion: { placeId: place.id, description: place.formattedAddress, types: ["street_address", ...(place.types ?? [])] },
+      suggestion: { placeId: place.id, description: place.formattedAddress },
     }];
   });
   return matches.sort((a, b) => ADDRESS_ORDER.compare(a.street, b.street)
@@ -100,7 +99,7 @@ export async function googleAddressDetails(apiKey: string, placeId: string, sess
   const response = await fetch(url, {
     headers: {
       "X-Goog-Api-Key": apiKey,
-      "X-Goog-FieldMask": "formattedAddress,addressComponents,types",
+      "X-Goog-FieldMask": "formattedAddress,addressComponents",
     },
     signal: AbortSignal.timeout(8_000),
   });
@@ -108,14 +107,8 @@ export async function googleAddressDetails(apiKey: string, placeId: string, sess
   if (!response.ok) throw new Error("Google address search is temporarily unavailable.");
 
   const result = (await response.json()) as GoogleAddressDetails;
-  const component = (type: string) => result.addressComponents?.find((item) => item.types?.includes(type));
-  const specific = Boolean(component("street_number")) || Boolean(result.types?.some((type) =>
-    ["premise", "subpremise", "establishment", "point_of_interest", "parking"].includes(type),
-  ));
   return {
     address: result.formattedAddress,
-    postcode: component("postal_code")?.longText,
-    country: component("country")?.shortText,
-    specific,
+    postcode: result.addressComponents?.find((item) => item.types?.includes("postal_code"))?.longText,
   };
 }
