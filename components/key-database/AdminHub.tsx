@@ -2,7 +2,7 @@ import Link from "next/link";
 import AdminHeader from "@/components/key-database/AdminHeader";
 
 const tools = [
-  { href: "/key-database", number: "01", title: "Key database", description: "Check key prices by vehicle generation and open Car Key Helper." },
+  { href: "/key-database", number: "01", title: "Key database", description: "Find vehicles by make, model and year." },
   { href: "/quote-log", number: "02", title: "Quote log", description: "Review customer searches, vehicle details and match results." },
   { href: "/bookings", number: "03", title: "Booking calendar", description: "Set working hours, block time and manage appointments." },
   { href: "/dispatch-availability", number: "04", title: "Dispatch & Availability", description: "Set the operating base, lockout pricing, travel buffer and bookable hours." },
