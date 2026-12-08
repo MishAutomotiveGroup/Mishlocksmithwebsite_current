@@ -9,6 +9,7 @@ const adminPages = [
   { href: "/quote-log", label: "Quote log" },
   { href: "/bookings", label: "Booking calendar" },
   { href: "/dispatch-availability", label: "Dispatch & Availability" },
+  { href: "/stock", label: "Stock" },
 ];
 
 export default function AdminHeader({

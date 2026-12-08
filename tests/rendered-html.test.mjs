@@ -88,4 +88,10 @@ test("renders production website metadata", async (t) => {
       assert.equal(redirect.headers.get("location"), "/admin");
     }
   });
+
+  await t.test("requires admin sign-in to open stock", async () => {
+    const response = await fetch(new URL("/stock", url), { redirect: "manual" });
+    assert.equal(response.status, 307);
+    assert.equal(response.headers.get("location"), "/admin-login");
+  });
 });

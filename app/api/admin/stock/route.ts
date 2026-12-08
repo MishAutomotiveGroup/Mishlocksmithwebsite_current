@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { keyRecords, keyRecordUniversalOptions, shippingMethods, stockItems, stockItemSuppliers, stockItemVehicleCompatibilities, stockMovements, suppliers, supplierShippingMethods } from "@/db/schema";
 import { getAdminApiSession, requestIsSameOrigin } from "@/lib/admin-auth";
@@ -80,7 +80,8 @@ export async function POST(request: Request) {
       if((category==="key_remote_aftermarket"||category==="key_remote_oem")&&!compatibleVehicleIds.length) throw new Error("Add at least one compatible vehicle generation.");
       const existing=(await db.select().from(stockItems).where(and(eq(stockItems.category,category),eq(stockItems.name,name))).limit(1))[0];
       const id=existing?.id??crypto.randomUUID();
-      if(!existing) await db.insert(stockItems).values({id,category,name,sku:automaticStockSku(category,id),purchaseUrl,quantityOnHand:Math.max(0,Math.floor(Number(input.quantityOnHand)||0)),deductOnBooking:isConsumableStockCategory(category),batteryRequirement,batteryStockItemId,createdAt:now,updatedAt:now});
+      // PostgreSQL accepts 1 and 0 as input for both integer and boolean stock flags.
+      if(!existing) await db.insert(stockItems).values({id,category,name,sku:automaticStockSku(category,id),purchaseUrl,quantityOnHand:Math.max(0,Math.floor(Number(input.quantityOnHand)||0)),deductOnBooking:sql`${isConsumableStockCategory(category) ? "1" : "0"}`,batteryRequirement,batteryStockItemId,createdAt:now,updatedAt:now});
       else await db.update(stockItems).set({...(input.purchaseUrl!==undefined?{purchaseUrl}:{}),...(isRemoteStockCategory(category)?{batteryRequirement,batteryStockItemId}:{}),updatedAt:now}).where(eq(stockItems.id,id));
       const validSuppliers = new Set((await db.select({id:suppliers.id}).from(suppliers).where(eq(suppliers.category,"equipment"))).map(row=>row.id));
       for (const supplierId of [...new Set<string>((input.supplierIds??[]).map((value:unknown)=>String(value)))].filter(id=>validSuppliers.has(id))) {
@@ -152,9 +153,22 @@ export async function POST(request: Request) {
       return Response.json({shippingMethod,supplierShippingMethod:{supplierId,shippingMethodId:shippingMethod.id,cutoffTime,active:true}},{status:existingLink?200:201});
     }
     if(input.action==="adjust_item") {
-      const [old]=await db.select().from(stockItems).where(eq(stockItems.id,String(input.itemId))).limit(1); if(!old) throw new Error("Stock product not found."); const quantity=Math.max(0,Math.floor(Number(input.quantityOnHand)||0));
-      await db.update(stockItems).set({quantityOnHand:quantity,updatedAt:now}).where(eq(stockItems.id,old.id)); if(quantity!==old.quantityOnHand) await db.insert(stockMovements).values({id:crypto.randomUUID(),stockItemId:old.id,quantityChange:quantity-old.quantityOnHand,reason:"key_record_adjustment",createdAt:now});
-      return Response.json({saved:true});
+      const quantity = Math.max(0, Math.floor(Number(input.quantityOnHand) || 0));
+      const saved = await db.transaction(async (tx) => {
+        const [old] = await tx.select().from(stockItems).where(eq(stockItems.id, String(input.itemId))).limit(1).for("update");
+        if (!old) throw new Error("Stock product not found.");
+        if (input.expectedQuantity !== undefined && input.expectedQuantity !== old.quantityOnHand) return false;
+
+        await tx.update(stockItems).set({ quantityOnHand: quantity, updatedAt: now }).where(eq(stockItems.id, old.id));
+        if (quantity !== old.quantityOnHand) {
+          await tx.insert(stockMovements).values({
+            id: crypto.randomUUID(), stockItemId: old.id, quantityChange: quantity - old.quantityOnHand,
+            reason: "key_record_adjustment", createdAt: now,
+          });
+        }
+        return true;
+      });
+      return saved ? Response.json({ saved: true }) : Response.json({ error: "The stock quantity changed." }, { status: 409 });
     }
     if(input.action==="configure_item") {
       const [old]=await db.select().from(stockItems).where(eq(stockItems.id,String(input.itemId))).limit(1); if(!old) throw new Error("Stock product not found.");

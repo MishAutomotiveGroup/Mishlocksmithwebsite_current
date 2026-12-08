@@ -6,6 +6,7 @@ const tools = [
   { href: "/quote-log", number: "02", title: "Quote log", description: "Review customer searches, vehicle details and match results." },
   { href: "/bookings", number: "03", title: "Booking calendar", description: "Set working hours, block time and manage appointments." },
   { href: "/dispatch-availability", number: "04", title: "Dispatch & Availability", description: "Set the operating base, lockout pricing, travel buffer and bookable hours." },
+  { href: "/stock", number: "05", title: "Stock", description: "View and update quantities for Lishis and Blank Blades." },
 ];
 
 export default function AdminHub({ adminName }: { adminName: string }) {
