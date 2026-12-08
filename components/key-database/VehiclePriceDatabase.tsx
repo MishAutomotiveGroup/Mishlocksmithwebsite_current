@@ -61,7 +61,7 @@ export default function VehiclePriceDatabase({
         />
         {prices === null ? <p role="alert" className="mt-3 text-sm font-semibold text-red-700">Guide prices are unavailable. Refresh to try again.</p> : null}
         <p id="compatibility-source" className="mt-3 text-sm text-slate-600">
-          Data comes from the {coverage.source} coverage export. Autel IM508S coverage is unverified. AKL means all keys lost.
+          This table uses the {coverage.source} dataset as a reference for the Autel IM508S. Autel IM508S coverage is unverified. AKL means all keys lost.
           A dash means the source does not establish coverage for that cell. Bench includes boot methods.
         </p>
       </div>

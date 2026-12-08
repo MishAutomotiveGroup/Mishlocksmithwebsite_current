@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildCoverage } from "../scripts/import-otofix-coverage.mjs";
+import { buildCoverage, importReferenceCoverage } from "../scripts/import-otofix-coverage.mjs";
 
 const catalogue = {
   makes: [{
@@ -66,4 +66,29 @@ test("does not apply undated model-only records to every generation", () => {
     record({ model: "Corsa", year_parse_status: "unspecified", year_from: null, year_to: null }),
   ], catalogue);
   assert.deepEqual(coverage, {});
+});
+
+test("uses the deployed reference statuses directly and leaves unknown cells blank", () => {
+  const unknown = { obd: "unknown", bench: "unknown" };
+  const rows = [
+    {
+      make: "Vauxhall", model: "Corsa", generation: "E", yearFrom: 2014, yearTo: 2019,
+      otofixIm1Reference: {
+        akl: { obd: "full", bench: "unknown" },
+        addKey: { obd: "partial", bench: "full" },
+        readPassword: { obd: "not_required", bench: "not_required" },
+        remoteLearning: { obd: "incompatible", bench: "unknown" },
+      },
+    },
+    {
+      make: "Vauxhall", model: "Corsa", generation: "F", yearFrom: 2019, yearTo: 2024,
+      otofixIm1Reference: { akl: unknown, addKey: unknown, readPassword: unknown, remoteLearning: unknown },
+    },
+  ];
+
+  assert.deepEqual(importReferenceCoverage(rows, catalogue), {
+    [corsaE]: ["Yes", null, "Partially", "Yes", "Not required", "Not required", "Incompatible", null],
+  });
+  assert.throws(() => importReferenceCoverage(rows.slice(0, 1), catalogue), /missing 1 vehicle generations/);
+  assert.throws(() => importReferenceCoverage([rows[0], rows[0]], catalogue), /duplicate vehicle generation/);
 });

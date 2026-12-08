@@ -5,6 +5,15 @@ const functions = ["all_keys_lost", "add_key", "read_password", "remote_learning
 const methods = ["OBD", "Bench or boot method"];
 const markets = new Set([null, "EU", "OT/EU"]);
 const datedRanges = new Set(["range", "single", "open_start", "open_end"]);
+const referenceOperations = ["akl", "addKey", "readPassword", "remoteLearning"];
+const referenceMethods = ["obd", "bench"];
+const referenceStatuses = new Map([
+  ["full", "Yes"],
+  ["partial", "Partially"],
+  ["not_required", "Not required"],
+  ["incompatible", "Incompatible"],
+  ["unknown", null],
+]);
 const makeAliases = { alfa: "alfaromeo", fordeu: "ford", mercedesbenzld: "mercedesbenz", opel: "vauxhall", ssangyong: "kgm" };
 const modelAliases = {
   ford: { "focus cabriolet": "Focus CC", "ka plus": "Ka+" },
@@ -127,12 +136,36 @@ export function buildCoverage(rows, catalogue) {
   return coverage;
 }
 
+export function importReferenceCoverage(rows, catalogue) {
+  const catalogueIds = new Set(catalogue.makes.flatMap((make) =>
+    make.models.flatMap((model) => model.generations.map((generation) =>
+      [make.name, model.name, generation.yearFrom, generation.yearTo ?? "present", generation.name].join("::"),
+    )),
+  ));
+  const coverage = {};
+  for (const row of rows) {
+    const id = [row.make, row.model, row.yearFrom, row.yearTo ?? "present", row.generation].join("::");
+    if (!catalogueIds.delete(id)) throw new Error(`Unknown or duplicate vehicle generation: ${id}`);
+
+    const statuses = referenceOperations.flatMap((operation) => referenceMethods.map((method) => {
+      const status = row.otofixIm1Reference?.[operation]?.[method];
+      if (!referenceStatuses.has(status)) throw new Error(`Invalid ${operation}.${method} status for ${id}: ${status}`);
+      return referenceStatuses.get(status);
+    }));
+    if (statuses.some(Boolean)) coverage[id] = statuses;
+  }
+  if (catalogueIds.size) throw new Error(`Reference is missing ${catalogueIds.size} vehicle generations.`);
+  return coverage;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const input = process.argv[2];
-  if (!input) throw new Error("Pass the path to OTOFIX_IM1_coverage_described.json.");
+  if (!input) throw new Error("Pass the path to an OTOFIX IM1 reference or raw coverage JSON file.");
   const rows = JSON.parse(readFileSync(input, "utf8").replace(/^\uFEFF/, ""));
   const catalogue = JSON.parse(readFileSync(new URL("../content/vehicleGenerations.json", import.meta.url), "utf8"));
-  const coverage = buildCoverage(rows, catalogue);
+  const coverage = rows[0]?.otofixIm1Reference
+    ? importReferenceCoverage(rows, catalogue)
+    : buildCoverage(rows, catalogue);
   const entries = Object.entries(coverage).map(([id, statuses]) => `    ${JSON.stringify(id)}: ${JSON.stringify(statuses)}`);
   const output = `{\n  "source": "OTOFIX IM1",\n  "coverage": {\n${entries.join(",\n")}\n  }\n}\n`;
   writeFileSync(new URL("../content/otofix-im1-coverage.json", import.meta.url), output);
