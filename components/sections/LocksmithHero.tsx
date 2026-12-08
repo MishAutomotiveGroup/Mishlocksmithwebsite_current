@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { ArrowRight, CheckCircle, MessageCircle, Phone } from "lucide-react";
 import { Link } from "wouter";
 import { CallLink } from "@/components/contact/CallAvailability";
@@ -14,6 +14,7 @@ type LocksmithHeroProps = {
   whatsappHref: string;
   analyticsSource: string;
   photoLabel?: string;
+  featuredPhotos?: ComponentProps<typeof PhotoCollage>["featuredPhotos"];
 } & (
   | { intro: ReactNode; title?: never; alternateService?: never; highlight?: never; description?: never; benefits?: never }
   | {
@@ -28,7 +29,7 @@ type LocksmithHeroProps = {
 
 export default function LocksmithHero({
   intro, title, alternateService, highlight, description, benefits, quote,
-  phoneHref, whatsappHref, analyticsSource, photoLabel, quoteBackdrop = "light",
+  phoneHref, whatsappHref, analyticsSource, photoLabel, featuredPhotos, quoteBackdrop = "light",
 }: LocksmithHeroProps) {
   const hasPhone = siteContent.business.phone !== "PHONE_NUMBER_PLACEHOLDER";
   const lightQuoteBackdrop = quoteBackdrop === "light";
@@ -131,7 +132,7 @@ export default function LocksmithHero({
       {photoLabel && (
         <section aria-label={photoLabel} className="px-4 pb-8 pt-16 lg:pb-10 lg:pt-24" data-testid="section-photo-collage">
           <div className="mx-auto lg:w-[70%]">
-            <PhotoCollage />
+            <PhotoCollage featuredPhotos={featuredPhotos} />
           </div>
         </section>
       )}

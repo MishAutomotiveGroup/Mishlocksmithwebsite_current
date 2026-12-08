@@ -88,6 +88,10 @@ export default function SpareCarKeyPage() {
         whatsappHref={whatsappUrl}
         analyticsSource="spare-key-hero"
         photoLabel="Mobile auto locksmith work"
+        featuredPhotos={[
+          { src: "/images/hero-key-white-car.webp", alt: "Car key fob held in front of a white car" },
+          { src: "/images/hero-key-beige-car.webp", alt: "Car key fob held in front of a beige car" },
+        ]}
       />
 
       <LocksmithServicePrompt
